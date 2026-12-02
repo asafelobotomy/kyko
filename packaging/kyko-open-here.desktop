@@ -1,0 +1,14 @@
+# Dolphin (KIO) service menu: "Open in kyko" on folders. Installed to /usr/share/kio/servicemenus/.
+# Dolphin's own "Open Terminal Here" (Shift+F4) opens whichever terminal kdeglobals names; this one
+# always opens kyko, in a new window started in that folder.
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+X-KDE-Protocols=file
+X-KDE-MaxNumberOfUrls=1
+Actions=open-here
+
+[Desktop Action open-here]
+Name=Open in kyko
+Icon=org.kyko.Kyko
+Exec=kyko --working-directory %f
