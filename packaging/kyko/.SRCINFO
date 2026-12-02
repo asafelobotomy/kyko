@@ -20,6 +20,6 @@ pkgbase = kyko
 	conflicts = uq<0.3.41
 	options = !lto
 	source = kyko-1.3.5.tar.gz::https://github.com/asafelobotomy/kyko/releases/download/v1.3.5/kyko-1.3.5.tar.gz
-	sha256sums = 0b6c2c0b5ee8929445d644b209c8a83024f616ae48d622d6189db6c756693fee
+	sha256sums = 2861e40d60c8b921f52bba1ba7fa74c6f7adb98469bcdb10c34eafff686d5093
 
 pkgname = kyko
