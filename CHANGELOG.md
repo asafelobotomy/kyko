@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-02
+
+### Added
+
+- **Open in kyko, from Dolphin.** Right-click a folder in Dolphin and pick *Open in kyko* for a
+  new kyko window started there. The package installs the entry to
+  `/usr/share/kio/servicemenus/kyko-open-here.desktop`; Dolphin shows it without a restart.
+
 ## [1.3.4] - 2026-11-27
 
 ### Fixed
