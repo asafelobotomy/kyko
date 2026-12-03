@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-03
+
+### Changed
+
+- Release builds use thin LTO and one codegen unit (the profile shared across uQ's apps): a
+  smaller, faster binary. No change in behaviour.
+
 ## [1.3.5] - 2026-12-02
 
 ### Added
