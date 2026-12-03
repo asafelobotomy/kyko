@@ -13,6 +13,16 @@ Item {
     anchors.top: bar.host.tabsBottom ? undefined : parent.top
     anchors.bottom: bar.host.tabsBottom ? parent.bottom : undefined
 
+    // Cut, Copy, Paste, Copy all and Export, at the bar's far end.
+    EditBar {
+        id: editBar
+        host: bar.host
+        visible: bar.host.editButtons
+        anchors.right: parent.right
+        anchors.rightMargin: 4
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     Row {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 4

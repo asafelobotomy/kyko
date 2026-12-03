@@ -49,6 +49,9 @@ impl Run<'_> {
                     (ctx.on_copy)(t, false);
                 }
             }
+            Cmd::Edit(p, op, reply) => {
+                let _ = reply.send(self.edit(p, op)?);
+            }
             Cmd::PromptJump(p, dir) => {
                 if let Some(pn) = link.pane_mut(p)
                     && pn.emulator_mut().jump_prompt(dir)

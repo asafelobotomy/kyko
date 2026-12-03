@@ -11,12 +11,14 @@ use crate::session::{Act, Launch, MouseEv, MouseKind, SearchOp, Workspace};
 use std::sync::atomic::{AtomicI32, Ordering};
 
 mod bus;
+mod edit;
 mod input;
 mod links;
 mod overlays;
 mod screen;
 
 use bus::*;
+use edit::*;
 use input::*;
 use links::*;
 use overlays::*;
@@ -129,6 +131,10 @@ pub mod ffi {
         fn kyko_palette_gutter(kind: u8) -> u32;
         fn kyko_palette_font() -> String;
         fn kyko_palette_font_size() -> u16;
+        fn kyko_edit(op: &str);
+        fn kyko_has_selection() -> bool;
+        fn kyko_export_path() -> String;
+        fn kyko_export_to(path: &str) -> String;
     }
 
     unsafe extern "C++" {
@@ -140,6 +146,7 @@ pub mod ffi {
         fn controller_layout_changed();
         fn controller_copy(text: &str, primary: bool);
         fn controller_paste(pane: u32);
+        fn controller_toast(text: &str);
         fn grid_bell(pane: u32, mode: i32);
         fn app_set_id(id: &str);
         fn app_set_translucent();
@@ -247,6 +254,7 @@ fn kyko_setting(name: &str) -> i32 {
         "padding" => n(l.padding),
         "cursor" => i32::from(l.cursor),
         "cursor_blink" => b(l.cursor_blink),
+        "edit_buttons" => b(l.edit_buttons),
         _ => 0,
     }
 }

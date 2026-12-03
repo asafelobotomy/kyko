@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-03
+
+### Added
+
+- **Suggestions as you type, in any shell.** At the prompt, kyko draws the rest of a command you
+  ran before in grey italics after what you typed; Right or End takes all of it, Ctrl+Right (or
+  Alt+F) one word. It works in bash, zsh and fish with kyko's shell integration, and learns from
+  the shells' history files and every command run in kyko. Where the shell draws its own
+  suggestion (fish, zsh with zsh-autosuggestions) kyko draws none. `terminal.suggestions`.
+- **A right-click edit menu** with icons: Cut, Copy, Paste, Select all, Copy all, Export and
+  Find, with each one's key. Where a program takes the mouse, Shift+right-click opens it; so do
+  the Menu key and Shift+F10.
+- **Edit buttons on the tab bar**: Cut, Copy, Paste, Copy all and Export, with their names on
+  hover. `terminal.edit_buttons` hides them.
+- **Ctrl+C copies, Ctrl+V pastes.** Ctrl+C copies while text is selected (and clears the
+  selection), and interrupts as before when nothing is. Ctrl+V pastes outside full-screen
+  programs. Ctrl+Insert copies and Shift+Insert pastes too. `terminal.smart_copy_paste` turns
+  the Ctrl+C/Ctrl+V part off.
+- **Cut** (Ctrl+Shift+X) takes the selection out of the command line you are typing and copies
+  it; with nothing selected, the whole command line.
+- **Copy all** (Ctrl+Shift+A) copies the pane's whole scrollback and screen; **Export**
+  (Ctrl+Shift+S) saves it to a text file, `~/Documents/kyko-DATE.txt` unless you name another,
+  readable only by you.
+- A short note at the bottom says what an edit did ("Copied 3 lines", "Saved to ...").
+
 ## [1.3.6] - 2026-12-03
 
 ### Changed

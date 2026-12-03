@@ -21,15 +21,18 @@ use crate::appearance::Look;
 
 mod apply;
 mod commands;
+mod edit;
 mod handle;
 mod holder;
 mod mouse;
 mod notify;
 mod remote;
 mod run;
+pub mod suggest;
 mod workspace;
 
 use apply::*;
+pub use edit::{EditOp, expand_home, export_path};
 use handle::*;
 pub use holder::{ensure_shared_holder, reap, start_private_holder};
 use mouse::*;
@@ -57,6 +60,12 @@ pub struct Frame {
     pub scroll: (u32, u32),
     /// The command to pin at the top while the view is inside its output.
     pub header: Option<String>,
+    /// Some text is selected.
+    pub selection: bool,
+    /// A full-screen program has the screen.
+    pub alt_screen: bool,
+    /// A suggestion drawn after what is typed: its first cell (column, row) and the text.
+    pub suggest: Option<(u16, u16, String)>,
 }
 
 /// What the window reads: the panes' frames and the tab layout.
@@ -80,6 +89,8 @@ pub struct Shared {
     pub cwds: HashMap<PaneId, String>,
     /// Command lines the shells ran, newest first, each once (the command palette lists them).
     pub recent: Vec<String>,
+    /// Command lines for suggestions as you type.
+    pub history: suggest::History,
 }
 
 /// What the find bar asks of the focused pane's scrollback.
@@ -128,6 +139,8 @@ enum Cmd {
     Typed(PaneId, Vec<u8>),
     Mouse(PaneId, MouseEv),
     Copy(PaneId),
+    /// An edit command, and where to send the line saying how it went.
+    Edit(PaneId, EditOp, Sender<String>),
     /// Scroll to the previous (-1) or next (1) prompt.
     PromptJump(PaneId, i32),
     /// Scroll to the previous (< 0) or next failed command.

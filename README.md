@@ -28,6 +28,11 @@ The package installs a desktop entry and icon, so kyko shows up as a terminal em
   desktop notification when a long command finishes while you look elsewhere. Where your own
   shell files set none, bash and zsh also get saved history, a completion menu, history search
   on Up and Down and package hints for missing commands (Shell extras in Preferences).
+- **Copy and paste:** a right-click menu and tab-bar buttons with icons for Cut, Copy, Paste,
+  Copy all and Export; Ctrl+C copies while text is selected and Ctrl+V pastes (Ctrl+Shift+C/V
+  and Shift+Insert always work); copy on select if you like.
+- **Suggestions as you type:** the rest of a command you ran before, in grey, in any shell;
+  Right takes it.
 - **Scrollback:** search it (Ctrl+Shift+F), open it in a pager (Ctrl+Shift+H), or drag the
   scrollbar.
 - **Remote control:** `kyko @ ls`, `kyko @ launch`, `kyko @ send-text` and more, like

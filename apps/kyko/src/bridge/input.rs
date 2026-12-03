@@ -20,6 +20,15 @@ pub(crate) fn kyko_key(pane: u32, key: u32, mods: u8, text: &str, event: u8) -> 
     if pick_link(w, pane, key, text, event) {
         return true;
     }
+    if edit_key(w, pane, key, mods, event) {
+        if event == keys::PRESS {
+            let mut taken = TAKEN.lock().unwrap();
+            if !taken.contains(&key) {
+                taken.push(key);
+            }
+        }
+        return true;
+    }
     if event != keys::RELEASE
         && let Some(action) = crate::session::action_for(&look(), key, mods, text)
     {
@@ -57,6 +66,9 @@ pub(crate) fn run_action(w: &Workspace, pane: u32, action: Action) {
         Action::NextFailed => w.jump_failed(pane, 1),
         Action::CopyLastOutput => w.copy_last_output(pane),
         Action::CopyLastCommand => w.copy_last_command(pane),
+        Action::Cut => edit_in(w, pane, crate::session::EditOp::Cut),
+        Action::CopyAll => edit_in(w, pane, crate::session::EditOp::CopyAll),
+        Action::Export => ffi::controller_send(OPEN_EXPORT),
         Action::ShowScrollback => w.show_scrollback(pane),
         Action::OpenLink => {
             let mut shared = w.shared.lock().unwrap();

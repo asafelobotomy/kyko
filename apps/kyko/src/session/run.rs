@@ -213,6 +213,7 @@ impl<'a> Run<'a> {
                             let mut sh = ctx.shared.lock().unwrap();
                             for c in finished.iter().filter_map(|f| f.command.clone()) {
                                 sh.recent.retain(|r| *r != c);
+                                sh.history.add(&c);
                                 sh.recent.insert(0, c);
                             }
                             sh.recent.truncate(RECENT);
@@ -303,7 +304,8 @@ impl<'a> Run<'a> {
         }
         if !dirty.is_empty() {
             for p in dirty.drain() {
-                publish(link, p, &ctx.colors, &ctx.shared);
+                let suggestions = ctx.look.lock().unwrap().suggestions;
+                publish(link, p, &ctx.colors, &ctx.shared, suggestions);
             }
             (ctx.on_frames)();
         }

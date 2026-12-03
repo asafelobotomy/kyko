@@ -68,6 +68,16 @@ void GridView::mousePressEvent(QMouseEvent* e) {
     m_lastCell = cell;
     m_dragged = false;
     m_down |= e->button();
+    // The edit menu, unless the program takes clicks itself (then Shift+right-click opens it).
+    if (e->button() == Qt::RightButton && m_pane > 0) {
+        const quint8 m = (e->modifiers() & Qt::ShiftModifier) ? 1 : 0;
+        if (kyko_middle_paste(quint32(m_pane), m)) {
+            m_down &= ~Qt::MouseButtons(Qt::RightButton);
+            Q_EMIT menuRequested(e->position().x(), e->position().y());
+            e->accept();
+            return;
+        }
+    }
     if (e->button() == Qt::MiddleButton && m_pane > 0) {
         const quint8 m = (e->modifiers() & Qt::ShiftModifier) ? 1 : 0;
         QClipboard* c = QGuiApplication::clipboard();

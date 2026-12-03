@@ -116,9 +116,21 @@ pub(crate) fn apply(
     Ok(hide)
 }
 
-pub(crate) fn publish(link: &Link, pane: PaneId, colors: &Mutex<Colors>, shared: &Mutex<Shared>) {
+pub(crate) fn publish(
+    link: &Link,
+    pane: PaneId,
+    colors: &Mutex<Colors>,
+    shared: &Mutex<Shared>,
+    suggestions: bool,
+) {
     if let Some(p) = link.pane(pane) {
         let modes = p.emulator().modes();
+        let typed = suggestions.then(|| p.emulator().typed_input()).flatten();
+        let suggest = typed.and_then(|t| {
+            let sh = shared.lock().unwrap();
+            let rest = sh.history.suggest(&t.text)?;
+            Some((t.col, t.row, rest.to_string()))
+        });
         let snapshot = p.emulator().snapshot(&colors.lock().unwrap());
         let frame = Frame {
             snapshot: Some(snapshot),
@@ -131,6 +143,9 @@ pub(crate) fn publish(link: &Link, pane: PaneId, colors: &Mutex<Colors>, shared:
                 u32::try_from(p.emulator().history_len()).unwrap_or(u32::MAX),
             ),
             header: p.emulator().sticky_header(),
+            selection: p.emulator().has_selection(),
+            alt_screen: modes.alt_screen,
+            suggest,
         };
         shared.lock().unwrap().frames.insert(pane, frame);
     }

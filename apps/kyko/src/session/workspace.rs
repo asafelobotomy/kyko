@@ -31,6 +31,15 @@ impl Workspace {
                 .unwrap_or_else(|_| kyko_core::remote::Reply::err("the window did not answer"))
         });
         let shared = Arc::new(Mutex::new(Shared::default()));
+        // The shells' history files, read once in the background for suggestions.
+        let seed = shared.clone();
+        let _ = std::thread::Builder::new()
+            .name("kyko-history".into())
+            .spawn(move || {
+                let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+                let older = suggest::from_files(&home);
+                seed.lock().unwrap().history.add_older(older);
+            });
         let colors: SharedColors = Arc::new(Mutex::new(look.lock().unwrap().colors.clone()));
         let startup = Mutex::new(std::mem::take(&mut launch.startup));
         let ctx = Ctx {
@@ -80,6 +89,16 @@ impl Workspace {
     /// Puts the pane's selection on the clipboard.
     pub fn copy(&self, pane: PaneId) {
         let _ = self.tx.send(Cmd::Copy(pane));
+    }
+
+    /// Carries out an edit command on the pane and says how it went ("" when it has nothing to
+    /// say or the session thread did not answer in time).
+    pub fn edit(&self, pane: PaneId, op: EditOp) -> String {
+        let (tx, rx) = channel();
+        if self.tx.send(Cmd::Edit(pane, op, tx)).is_err() {
+            return String::new();
+        }
+        rx.recv_timeout(Duration::from_secs(3)).unwrap_or_default()
     }
 
     /// Scrolls the pane to the previous (`dir < 0`) or next prompt.
