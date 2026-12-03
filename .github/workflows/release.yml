@@ -370,3 +370,13 @@ jobs:
           fi
           git commit -m "Update to $VERSION"
           git push origin HEAD:master
+
+  # kyko-bin: this release prebuilt for the AUR, from the `aur` artifact (aur-bin.yml).
+  bin:
+    needs: [decide, publish]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/aur-bin.yml
+    with:
+      tag: v${{ needs.decide.outputs.version }}
+      artifact: aur
