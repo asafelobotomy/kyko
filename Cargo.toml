@@ -4,7 +4,7 @@ members = ["crates/kyko-core", "crates/kyko-diag", "crates/kyko-hotkey", "crates
 
 [workspace.package]
 edition = "2024"
-version = "1.3.5"
+version = "1.3.6"
 license = "MIT"
 repository = "https://github.com/asafelobotomy/kyko"
 
@@ -17,3 +17,9 @@ kyko-diag = { path = "crates/kyko-diag" }
 # minute.
 [profile.test.package.kyko-core]
 opt-level = 2
+
+# Smaller, faster binaries (the same profile across uQ and its apps).
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
