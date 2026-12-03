@@ -14,6 +14,7 @@ Item {
     property var dividerKeys: []
     readonly property string title: layout.title
     readonly property bool tabsBottom: ctl.setting("tabs_bottom") === 1
+    property bool editButtons: ctl.setting("edit_buttons") === 1
     readonly property int barH: 32
     property color bg: hex(ctl.setting("background"))
     property color fg: hex(ctl.setting("foreground"))
@@ -68,6 +69,13 @@ Item {
         if (!same(tabs, tabIds)) tabIds = tabs
     }
 
+    // Shows a short line at the bottom for a moment ("Copied 3 lines").
+    function toast(text) {
+        toastText.text = text
+        toastBox.opacity = 1
+        toastTimer.restart()
+    }
+
     // Puts the keyboard on the focused pane.
     function focusPane() {
         for (var i = 0; i < panes.count; ++i) {
@@ -84,7 +92,14 @@ Item {
             ws.fg = ws.hex(ws.ctl.setting("foreground"))
             ws.accent = ws.hex(ws.ctl.setting("accent"))
             ws.radius = ws.ctl.setting("radius")
+            ws.editButtons = ws.ctl.setting("edit_buttons") === 1
         }
+        // 10: open the export box; 11: the edit menu over the focused pane (Menu key).
+        function onCommand(code) {
+            if (code === 10) exportBox.show()
+            else if (code === 11) editMenu.openAt(area.x + area.width / 3, area.y + area.height / 3)
+        }
+        function onToast(text) { ws.toast(text) }
     }
     Component.onCompleted: reload()
 
@@ -92,6 +107,7 @@ Item {
     TabStrip {
         id: bar
         host: ws
+        z: 3
     }
 
     // ---- the panes -----------------------------------------------------------------------------
@@ -138,6 +154,10 @@ Item {
                     anchors.margins: cell.multi ? 4 : 0
                     focus: cell.isFocused
                     onActiveFocusChanged: if (activeFocus && !cell.isFocused) ws.ctl.focusPane(cell.modelData)
+                    onMenuRequested: function (x, y) {
+                        var p = grid.mapToItem(ws, x, y)
+                        editMenu.openAt(p.x, p.y)
+                    }
                     Component.onCompleted: if (cell.isFocused) forceActiveFocus()
                 }
                 // Scrolled into a long output: the command that printed it stays at the top.
@@ -252,6 +272,48 @@ Item {
         anchors.horizontalCenter: area.horizontalCenter
         anchors.top: area.top
         width: Math.min(area.width - 32, 560)
+    }
+
+    // Right click: cut, copy, paste, select all, copy all, export and find.
+    EditMenu {
+        id: editMenu
+        host: ws
+    }
+
+    // Ctrl+Shift+S, or Export in the menu or on the tab bar.
+    ExportBox {
+        id: exportBox
+        host: ws
+    }
+
+    Rectangle {
+        id: toastBox
+        z: 12
+        opacity: 0
+        visible: opacity > 0
+        anchors.horizontalCenter: area.horizontalCenter
+        anchors.bottom: area.bottom
+        anchors.bottomMargin: 16
+        width: Math.min(area.width - 32, toastText.implicitWidth + 28)
+        height: toastText.implicitHeight + 14
+        radius: ws.r(0.8)
+        color: ws.bg
+        border.width: 1
+        border.color: ws.accent
+        Behavior on opacity { NumberAnimation { duration: ws.ctl.setting("motion_fast") } }
+        Text {
+            id: toastText
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - 28)
+            elide: Text.ElideMiddle
+            color: ws.fg
+            font.pixelSize: 13
+        }
+        Timer {
+            id: toastTimer
+            interval: 2200
+            onTriggered: toastBox.opacity = 0
+        }
     }
 
     // Closing something that is still running asks first.

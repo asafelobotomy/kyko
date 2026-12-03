@@ -75,6 +75,26 @@ void controller_paste(quint32 pane) {
         Qt::QueuedConnection);
 }
 
+void controller_toast(rust::Str text) {
+    const QString s = QString::fromUtf8(text.data(), int(text.size()));
+    if (Controller* c = g_ctl)
+        QMetaObject::invokeMethod(c, [c, s] { Q_EMIT c->toast(s); }, Qt::QueuedConnection);
+}
+
+void Controller::edit(const QString& op) const {
+    const std::string o = op.toStdString();
+    kyko_edit(rust::Str(o.data(), o.size()));
+}
+
+bool Controller::hasSelection() const { return kyko_has_selection(); }
+
+QString Controller::exportPath() const { return QString::fromStdString(std::string(kyko_export_path())); }
+
+QString Controller::exportTo(const QString& path) const {
+    const std::string p = path.toStdString();
+    return QString::fromStdString(std::string(kyko_export_to(rust::Str(p.data(), p.size()))));
+}
+
 void controller_layout_changed() {
     if (Controller* c = g_ctl)
         QMetaObject::invokeMethod(c, [c] { Q_EMIT c->layoutChanged(); }, Qt::QueuedConnection);

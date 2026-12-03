@@ -48,9 +48,16 @@ pub enum Action {
     CopyLastCommand,
     /// A list of every action, tab and recent command to pick from by typing.
     CommandPalette,
+    /// Copies the selection out of the command line being typed and takes it out (the whole
+    /// command line when nothing is selected).
+    Cut,
+    /// Copies the whole scrollback and screen.
+    CopyAll,
+    /// Saves the whole scrollback and screen to a text file.
+    Export,
 }
 
-pub(crate) const ACTIONS: [Action; 37] = [
+pub(crate) const ACTIONS: [Action; 40] = [
     Action::NewTab,
     Action::ClosePane,
     Action::PrevTab,
@@ -88,6 +95,9 @@ pub(crate) const ACTIONS: [Action; 37] = [
     Action::NextFailed,
     Action::CopyLastCommand,
     Action::CommandPalette,
+    Action::Cut,
+    Action::CopyAll,
+    Action::Export,
 ];
 
 pub(crate) const fn m(ctrl: bool, alt: bool, shift: bool) -> Mods {
@@ -148,6 +158,9 @@ impl Action {
             Action::NextFailed => "next_failed",
             Action::CopyLastCommand => "copy_last_command",
             Action::CommandPalette => "command_palette",
+            Action::Cut => "cut",
+            Action::CopyAll => "copy_all",
+            Action::Export => "export",
         }
     }
 
@@ -182,6 +195,9 @@ impl Action {
             Action::NextFailed => (CTRL_ALT_SHIFT, Key::Down),
             Action::CopyLastCommand => (CTRL_SHIFT, Key::Char('K')),
             Action::CommandPalette => (CTRL_SHIFT, Key::Char('P')),
+            Action::Cut => (CTRL_SHIFT, Key::Char('X')),
+            Action::CopyAll => (CTRL_SHIFT, Key::Char('A')),
+            Action::Export => (CTRL_SHIFT, Key::Char('S')),
         };
         KeySeq::new(mods, key)
     }
@@ -189,7 +205,7 @@ impl Action {
 
 /// The sequence bound to each action; `None` is unbound.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Keys([Option<KeySeq>; 37]);
+pub struct Keys([Option<KeySeq>; 40]);
 
 impl Default for Keys {
     fn default() -> Self {

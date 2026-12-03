@@ -34,6 +34,7 @@ fn default_is_the_table_in_the_spec() {
     assert_eq!(t.new_tab_dir, NewTabDir::Current);
     assert_eq!(t.bell, Bell::Visual);
     assert!(!t.copy_on_select);
+    assert!(t.smart_copy_paste && t.edit_buttons && t.suggestions);
     assert!(t.ligatures);
     assert!(t.shell_integration);
     assert!(t.shell_extras);
@@ -76,13 +77,16 @@ fn default_is_the_table_in_the_spec() {
         ("next_failed", "Ctrl+Alt+Shift+Down"),
         ("copy_last_command", "Ctrl+Shift+K"),
         ("command_palette", "Ctrl+Shift+P"),
+        ("cut", "Ctrl+Shift+X"),
+        ("copy_all", "Ctrl+Shift+A"),
+        ("export", "Ctrl+Shift+S"),
     ];
     for (name, s) in want {
         let action = Action::all().find(|a| a.key_name() == name).unwrap();
         assert_eq!(d.keys.get(action), Some(seq(s)), "{name}");
         assert_eq!(action.default_seq(), seq(s), "{name}");
     }
-    assert_eq!(Action::all().count(), 37);
+    assert_eq!(Action::all().count(), 40);
 }
 
 #[test]
@@ -167,6 +171,9 @@ fn every_key_set() {
             notify_on_finish: NotifyOnFinish::Unfocused,
             notify_after: 30,
             copy_on_select: true,
+            smart_copy_paste: false,
+            edit_buttons: false,
+            suggestions: false,
             ligatures: false,
             shell_integration: false,
             shell_extras: false,

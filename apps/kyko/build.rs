@@ -91,6 +91,10 @@ fn main() {
         QmlFile::from("qml/CommandPalette.qml"),
         QmlFile::from("qml/ConfirmBox.qml"),
         QmlFile::from("qml/Preferences.qml"),
+        QmlFile::from("qml/EditIcon.qml"),
+        QmlFile::from("qml/EditBar.qml"),
+        QmlFile::from("qml/EditMenu.qml"),
+        QmlFile::from("qml/ExportBox.qml"),
     ]))
     .qt_module("Gui")
     .qt_module("Quick")

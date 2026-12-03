@@ -156,6 +156,13 @@ pub struct TerminalConfig {
     /// Seconds a command must run before its end is worth a notification.
     pub notify_after: u32,
     pub copy_on_select: bool,
+    /// Ctrl+C copies while text is selected (else it interrupts as usual), and Ctrl+V pastes
+    /// outside full-screen programs.
+    pub smart_copy_paste: bool,
+    /// Cut, Copy, Paste, Copy all and Export buttons on the tab bar.
+    pub edit_buttons: bool,
+    /// The rest of a past command drawn after what is typed at the prompt, taken with Right.
+    pub suggestions: bool,
     /// Join character sequences the font draws as one (`=>`, `!=`); never under the cursor.
     pub ligatures: bool,
     /// Marks, folder reports and kyko's prompt in bash, zsh and fish.
@@ -230,6 +237,9 @@ impl Default for Config {
                 notify_on_finish: NotifyOnFinish::Never,
                 notify_after: 10,
                 copy_on_select: false,
+                smart_copy_paste: true,
+                edit_buttons: true,
+                suggestions: true,
                 ligatures: true,
                 shell_integration: true,
                 shell_extras: true,

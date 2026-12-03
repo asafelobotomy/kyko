@@ -91,6 +91,9 @@ pub(crate) fn kyko_snapshot(
         index: *index,
         text: text.clone(),
     }));
+    if let Some(s) = shared.frames.get(&pane).and_then(|f| f.suggest.as_ref()) {
+        draw_suggestion(s, snap.cols, out, extras);
+    }
     if let Some((_, hints)) = shared.hints.as_ref().filter(|(p, _)| *p == pane) {
         let l = look();
         let cols = usize::from(snap.cols);

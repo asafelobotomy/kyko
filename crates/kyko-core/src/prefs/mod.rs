@@ -8,6 +8,7 @@ use crate::configedit::{self, Value};
 use crate::keys::KeySeq;
 use crate::theme::{ThemeSource, builtin_keys};
 
+mod keys;
 mod pages;
 
 pub use pages::PAGES;
@@ -119,6 +120,9 @@ pub fn values_json(c: &Config) -> Json {
         },
         "terminal.notify_after": t.notify_after,
         "terminal.copy_on_select": t.copy_on_select,
+        "terminal.smart_copy_paste": t.smart_copy_paste,
+        "terminal.edit_buttons": t.edit_buttons,
+        "terminal.suggestions": t.suggestions,
         "terminal.ligatures": t.ligatures,
         "terminal.shell_integration": t.shell_integration,
         "terminal.shell_extras": t.shell_extras,

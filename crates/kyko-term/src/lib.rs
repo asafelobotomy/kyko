@@ -2,6 +2,7 @@
 //! A terminal emulator fed by bytes. It never touches a PTY: output from a shell goes in
 //! (`feed`), a grid snapshot comes out (`snapshot`), and what the terminal must answer to the
 //! shell (cursor position reports and the like) is collected by `take_replies`.
+mod cmdline;
 mod colors;
 mod feed;
 pub mod graphics;
@@ -25,6 +26,7 @@ use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::{CursorShape, Processor};
 
+pub use cmdline::Typed;
 pub use colors::{Colors, resolve};
 
 pub const BOLD: u8 = 1;

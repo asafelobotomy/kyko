@@ -1,0 +1,202 @@
+//! The Keys page of Preferences: every action's key.
+
+use super::*;
+
+pub(crate) const KEYS: Page = Page {
+    id: "keys",
+    title: "Keys",
+    items: &[
+        Item {
+            key: "hotkey.toggle",
+            label: "Show or hide kyko",
+            help: "Works from any app where the compositor allows it.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.new_tab",
+            label: "New tab",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.close_pane",
+            label: "Close pane",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.prev_tab",
+            label: "Previous tab",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.next_tab",
+            label: "Next tab",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.split_side",
+            label: "Split side by side",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.split_stacked",
+            label: "Split top and bottom",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.focus_left",
+            label: "Focus left",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.focus_right",
+            label: "Focus right",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.focus_up",
+            label: "Focus up",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.focus_down",
+            label: "Focus down",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.copy",
+            label: "Copy",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.paste",
+            label: "Paste",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.cut",
+            label: "Cut",
+            help: "Copies the selection out of the command line you are typing and takes it out; with nothing selected, the whole command line.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.copy_all",
+            label: "Copy all",
+            help: "Copies everything in the pane: its scrollback and the screen.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.export",
+            label: "Export",
+            help: "Saves everything in the pane to a text file.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.search",
+            label: "Search",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.prev_prompt",
+            label: "Previous prompt",
+            help: "Scroll back to the prompt before the one at the top.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.next_prompt",
+            label: "Next prompt",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.prev_failed",
+            label: "Previous failed command",
+            help: "Scroll back to the last command that failed (red in the gutter).",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.next_failed",
+            label: "Next failed command",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.copy_last_output",
+            label: "Copy last output",
+            help: "Selects and copies what the last command printed.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.copy_last_command",
+            label: "Copy last command",
+            help: "Copies the last command line the shell ran.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.command_palette",
+            label: "Command palette",
+            help: "Find any action, tab or recent command by typing part of its name.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.show_scrollback",
+            label: "Scrollback in a pager",
+            help: "Opens everything the pane printed in less, in a new tab.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.zoom_pane",
+            label: "Zoom pane",
+            help: "The focused pane fills its tab, or goes back to its place.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.broadcast",
+            label: "Type into all panes",
+            help: "Typing in the tab goes to every pane in it, until pressed again.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.unicode_input",
+            label: "Unicode input",
+            help: "Type a character by its code point (1f600) or its name (smiling face).",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.open_link",
+            label: "Open a link by keyboard",
+            help: "Labels each link on screen; type a label to open it, or its capital to copy it.",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.font_bigger",
+            label: "Bigger text",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.font_smaller",
+            label: "Smaller text",
+            help: "",
+            kind: Kind::Key,
+        },
+        Item {
+            key: "keys.font_reset",
+            label: "Reset text size",
+            help: "",
+            kind: Kind::Key,
+        },
+    ],
+};

@@ -58,6 +58,13 @@ public:
     // Test aid: where to save the window's screen (KYKO_TEST_SHOT), and after how many ms.
     Q_INVOKABLE QString shot() const;
     Q_INVOKABLE int shotDelay() const;
+    // Editing the focused pane: copy, cut, paste, copy_all, select_all or export (which asks
+    // the window to open the export box). What it did arrives as toast().
+    Q_INVOKABLE void edit(const QString& op) const;
+    Q_INVOKABLE bool hasSelection() const;
+    // The export box: where it offers to save, and saving there (says how it went).
+    Q_INVOKABLE QString exportPath() const;
+    Q_INVOKABLE QString exportTo(const QString& path) const;
 
 Q_SIGNALS:
     // 0 toggle, 1 show, 2 hide: from `kyko toggle`, `show` and `hide` over D-Bus; 3 quit: a
@@ -66,6 +73,8 @@ Q_SIGNALS:
     void lookChanged();
     // The tabs, panes or their names changed: read layout() again.
     void layoutChanged();
+    // A short line for the window to show for a moment ("Copied 3 lines").
+    void toast(const QString& text);
 };
 
 // One pane's grid, drawn with scene-graph nodes and a glyph atlas (spec 2.4), and the keyboard
@@ -100,6 +109,9 @@ Q_SIGNALS:
     void gridChanged();
     void paneChanged();
     void stickyHeaderChanged();
+    // A right click (or Shift+right click where the program takes clicks): the edit menu, at
+    // this point of the item.
+    void menuRequested(qreal x, qreal y);
 
 protected:
     QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData*) override;
@@ -200,6 +212,7 @@ private:
 // Puts text on the clipboard, and reads it for a paste into a pane, on the GUI thread.
 void controller_copy(rust::Str text, bool primary);
 void controller_paste(quint32 pane);
+void controller_toast(rust::Str text);
 // Called from Rust, on any thread: the pane's program rang the bell.
 void grid_bell(quint32 pane, int mode);
 // Called from Rust, on any thread: asks the item to draw again.
