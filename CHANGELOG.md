@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-04
+
+### Fixed
+
+- **The mouse wheel only scrolls in Preferences.** Scrolling the window with the pointer passing
+  over a number box or drop-down box changed that setting. The wheel now scrolls the window and
+  never changes a control (uQ's `uq-wheel` kit, pinned in `uq/native.toml`). The Terminal page in
+  uQ Settings gets the same fix with uQ 0.3.65.
+
 ## [1.4.0] - 2026-12-03
 
 ### Added

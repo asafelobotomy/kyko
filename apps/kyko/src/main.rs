@@ -164,6 +164,8 @@ fn preferences_window() -> ExitCode {
     bridge::configure(PathBuf::new(), launch, appearance::load(), String::new());
     let mut app = QGuiApplication::new();
     bridge::app_set_id("org.kyko.Kyko.Preferences");
+    // Scrolling the window never changes the settings the pointer passes over.
+    bridge::uqwheel_guard_quick();
     bridge::grid_register();
     let mut engine = QQmlApplicationEngine::new();
     if let Some(e) = engine.as_mut() {
