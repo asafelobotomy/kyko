@@ -150,11 +150,16 @@ pub mod ffi {
         fn grid_bell(pane: u32, mode: i32);
         fn app_set_id(id: &str);
         fn app_set_translucent();
+
+        include!("kyko/cpp/uqwheel.h");
+        /// The mouse wheel only scrolls: it never changes a number box or drop-down box the
+        /// pointer is over (uQ's uq-wheel kit). For the Preferences window.
+        fn uqwheel_guard_quick();
         fn grid_cell_px() -> u32;
     }
 }
 
-pub use ffi::{app_set_id, app_set_translucent, grid_register};
+pub use ffi::{app_set_id, app_set_translucent, grid_register, uqwheel_guard_quick};
 
 struct Setup {
     title: String,

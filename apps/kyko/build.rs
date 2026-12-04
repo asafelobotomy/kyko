@@ -23,7 +23,7 @@ fn tool(name: &str, dirs: &[Option<PathBuf>]) -> PathBuf {
 }
 
 /// The grid item's C++: one header for QML and moc, one shared by its translation units.
-const CPP_HEADERS: &[&str] = &["cpp/gridview.h", "cpp/gridview_p.h"];
+const CPP_HEADERS: &[&str] = &["cpp/gridview.h", "cpp/gridview_p.h", "cpp/uqwheel.h"];
 const CPP_SOURCES: &[&str] = &[
     "cpp/gridview.cpp",
     "cpp/controller.cpp",
@@ -32,6 +32,7 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/gridpaint.cpp",
     "cpp/gridinput.cpp",
     "cpp/boxdraw.cpp",
+    "cpp/uqwheel_quick.cpp",
 ];
 
 fn main() {

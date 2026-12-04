@@ -17,3 +17,7 @@ files = ["crates/kyko-core/src/uq_consts.rs"]
 [uq-loc]
 version = "1.0.0"
 files = ["scripts/check-loc.sh"]
+
+[uq-wheel]
+version = "1.0.0"
+files = ["apps/kyko/cpp/uqwheel.h", "apps/kyko/cpp/uqwheel_quick.cpp"]
