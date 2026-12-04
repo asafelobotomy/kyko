@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-04
+
+### Fixed
+
+- The package depends on `hicolor-icon-theme`, whose folders kyko's icon is installed into.
+- `kyko-bin` keeps its licence under `/usr/share/licenses/kyko-bin` (uQ's shared -bin
+  packaging).
+
+
 ## [1.4.1] - 2026-12-04
 
 ### Fixed
