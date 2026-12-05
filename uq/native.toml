@@ -11,8 +11,8 @@ codes = "uq/diag/kyko.toml"
 sources = ["apps", "crates"]
 
 [uq-consts]
-version = "1.0.0"
-files = ["crates/kyko-core/src/uq_consts.rs"]
+version = "1.1.0"
+files = ["crates/kyko-core/src/uq_consts.rs", "apps/kyko/qml/UqThemeBase.qml", "apps/kyko/qml/UqPick.qml"]
 
 [uq-loc]
 version = "1.0.0"
@@ -21,3 +21,7 @@ files = ["scripts/check-loc.sh"]
 [uq-wheel]
 version = "1.0.0"
 files = ["apps/kyko/cpp/uqwheel.h", "apps/kyko/cpp/uqwheel_quick.cpp"]
+
+[uq-copy]
+version = "1.0.0"
+files = ["apps/kyko/qml/UqCopy.qml"]

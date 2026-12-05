@@ -79,13 +79,22 @@ Rectangle {
                 Keys.onEscapePressed: box.cancel()
             }
         }
-        Text {
+        Row {
             visible: box.error.length > 0
             width: parent.width
-            wrapMode: Text.Wrap
-            color: "#e5534b"
-            font.pixelSize: 12
-            text: box.error
+            spacing: 6
+            Text {
+                width: parent.width - errorCopy.width - parent.spacing
+                wrapMode: Text.Wrap
+                color: "#e5534b"
+                font.pixelSize: 12
+                text: box.error
+            }
+            UqCopy {
+                id: errorCopy
+                ink: box.host.fg
+                copyText: box.error
+            }
         }
         Row {
             spacing: 8

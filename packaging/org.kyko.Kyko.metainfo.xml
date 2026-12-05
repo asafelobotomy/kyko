@@ -40,6 +40,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.3" date="2026-12-05">
+      <description><p>Errors, codes and ids have a Copy to clipboard icon beside them that copies exactly what they say (uQ's uq-copy kit).</p></description>
+    </release>
     <release version="1.4.2" date="2026-12-04">
       <description>
         <p>The package now depends on hicolor-icon-theme, where its icon is installed.</p>
