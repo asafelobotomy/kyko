@@ -96,6 +96,10 @@ fn main() {
         QmlFile::from("qml/EditBar.qml"),
         QmlFile::from("qml/EditMenu.qml"),
         QmlFile::from("qml/ExportBox.qml"),
+        QmlFile::from("qml/Theme.qml").singleton(true),
+        QmlFile::from("qml/UqThemeBase.qml"),
+        QmlFile::from("qml/UqPick.qml"),
+        QmlFile::from("qml/UqCopy.qml"),
     ]))
     .qt_module("Gui")
     .qt_module("Quick")

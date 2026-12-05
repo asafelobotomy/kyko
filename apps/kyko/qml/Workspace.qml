@@ -217,6 +217,14 @@ Item {
                         anchors.fill: parent
                         onClicked: ws.ctl.dismiss(cell.modelData)
                     }
+                    // A start that failed: "Copy to clipboard" for the whole message.
+                    UqCopy {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 2
+                        ink: ws.fg
+                        copyText: cell.info && cell.info.state === "failed" ? note.text : ""
+                    }
                 }
             }
         }

@@ -97,12 +97,19 @@ Window {
             Layout.margins: 20
             spacing: 10
 
-            Text {
+            RowLayout {
                 visible: root.fileError.length > 0
                 Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                color: "#fb4934"
-                text: root.fileError + ". Fix the file by hand; changes here are refused until it parses."
+                Text {
+                    id: fileErrorLine
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: "#fb4934"
+                    text: root.fileError + ". Fix the file by hand; changes here are refused until it parses."
+                }
+                UqCopy {
+                    copyText: root.fileError
+                }
             }
 
             Flickable {
