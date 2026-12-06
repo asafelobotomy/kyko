@@ -154,6 +154,8 @@ int Controller::setting(const QString& name) const {
 
 void Controller::setVisible(bool visible) const { kyko_set_visible(visible); }
 
+bool Controller::promptOpen() const { return kyko_prompt_open(); }
+
 void Controller::setInputRegion(QObject* window, int x, int y, int w, int h) const {
     // On Wayland a window's mask is its surface's input region.
     if (auto* win = qobject_cast<QWindow*>(window))

@@ -146,6 +146,7 @@ pub mod ffi {
         fn kyko_plugins_start(args: &str) -> String;
         fn kyko_plugins_poll() -> String;
         fn kyko_set_visible(visible: bool);
+        fn kyko_prompt_open() -> bool;
         fn kyko_palette_bg() -> u32;
         fn kyko_palette_fg() -> u32;
         fn kyko_palette_cursor() -> u32;
@@ -246,9 +247,14 @@ pub fn serve_bus() -> Result<(), String> {
 }
 
 fn kyko_set_visible(visible: bool) {
+    crate::prompt::set_shown(visible);
     if let Some(s) = SERVICE.get() {
         s.set_visible(visible);
     }
+}
+
+fn kyko_prompt_open() -> bool {
+    crate::prompt::prompt_open()
 }
 
 fn kyko_setting(name: &str) -> i32 {
@@ -273,6 +279,8 @@ fn kyko_setting(name: &str) -> i32 {
         "motion_slow" => n(l.motion.2),
         "above_fullscreen" => b(l.above_fullscreen),
         "hide_on_focus_loss" => b(l.hide_on_focus_loss),
+        // Focus changes to stderr, for scripts/prompt-live.sh.
+        "debug_focus" => b(std::env::var_os("KYKO_DEBUG_FOCUS").is_some()),
         "animations" => b(l.animations),
         "tabs_bottom" => b(l.tabs_bottom),
         "ligatures" => b(l.ligatures),

@@ -12,6 +12,7 @@ mod hotkey;
 mod icat;
 mod plugins;
 mod prefs;
+mod prompt;
 mod remote;
 mod session;
 // uQ's shared theme watcher, vendored as is (uq/native.toml pins it).
@@ -336,6 +337,7 @@ fn main() -> ExitCode {
     bridge::start();
     if dropdown.is_some() {
         hotkey::start(appearance::load().hotkey);
+        prompt::watch_windows();
     }
     let (config, tokens) = appearance::watched_files();
     watch::spawn(config, tokens, move || {
