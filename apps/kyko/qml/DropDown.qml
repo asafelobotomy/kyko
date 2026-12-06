@@ -16,6 +16,9 @@ Window {
     property bool pinned: false
     // Set once the surface has had focus: only then does losing it count.
     property bool hadFocus: false
+    // A password prompt (polkit, pinentry, askpass, keyring) took the keyboard: the drop-down
+    // stays open so the command's progress stays in sight, and takes the keyboard back after.
+    property bool waitingPrompt: false
 
     // The settings, read again when the config or uQ's theme changes.
     property int pos: 0
@@ -35,6 +38,10 @@ Window {
     property color accent: "#ffffff"
     // `window.opacity_pct`: below 1 the desktop, and its blur, shows through the panel.
     property real opacityF: 1
+
+    // KYKO_DEBUG_FOCUS: focus changes on stderr (scripts/prompt-live.sh).
+    readonly property bool debugFocus: ctl.setting("debug_focus") === 1
+    function note(what) { if (debugFocus) console.log("kyko-focus: " + what) }
 
     function hex(v) { return "#" + ("000000" + v.toString(16)).slice(-6) }
 
@@ -112,9 +119,12 @@ Window {
 
     LayerShell.Window.layer: aboveFullscreen ? LayerShell.Window.LayerOverlay : LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
-    // Exclusive until the surface has focus, then on demand, so a pinned kyko can lose focus to
-    // another window and stay open.
-    LayerShell.Window.keyboardInteractivity: root.active ? LayerShell.Window.KeyboardInteractivityOnDemand : LayerShell.Window.KeyboardInteractivityExclusive
+    // Exclusive until the surface has had focus, then on demand while shown, so a pinned kyko can
+    // lose focus to another window and stay open, and a password prompt can have the keyboard
+    // without the two fighting over it. (Following `active` instead claimed the keyboard back the
+    // moment it was lost, and on sway the two flips chased each other.) Once a prompt closes,
+    // hadFocus goes false: Exclusive again takes the keyboard back.
+    LayerShell.Window.keyboardInteractivity: root.hadFocus ? LayerShell.Window.KeyboardInteractivityOnDemand : LayerShell.Window.KeyboardInteractivityExclusive
     LayerShell.Window.scope: "kyko"
     // The island keeps out of uQ's bar; the sheet covers it.
     LayerShell.Window.exclusionZone: sheet ? -1 : 0
@@ -123,6 +133,7 @@ Window {
 
     onShownChanged: {
         ctl.setVisible(shown)
+        waitingPrompt = false
         if (shown) {
             hadFocus = false
             visible = true
@@ -163,10 +174,49 @@ Window {
     }
 
     onActiveChanged: {
+        note("active=" + active + " shown=" + shown + " hadFocus=" + hadFocus + " waitingPrompt=" + waitingPrompt)
         if (active) {
             hadFocus = true
-        } else if (shown && hadFocus && !pinned && ctl.setting("hide_on_focus_loss") === 1) {
-            hide()
+            waitingPrompt = false
+        } else if (shown && hadFocus) {
+            const p = ctl.promptOpen()
+            note("lost focus, prompt=" + p)
+            if (p)
+                waitingPrompt = true
+            else
+                lostFocus.restart()
+        }
+    }
+
+    // Losing the keyboard hides the drop-down, unless a password prompt took it. The compositor
+    // may name the new window a moment after the focus moved, so it is asked once more first.
+    Timer {
+        id: lostFocus
+        interval: 150
+        onTriggered: {
+            if (!root.shown || root.active)
+                return
+            const p = ctl.promptOpen()
+            root.note("focus still lost, prompt=" + p)
+            if (p)
+                root.waitingPrompt = true
+            else if (!root.pinned && ctl.setting("hide_on_focus_loss") === 1)
+                root.hide()
+        }
+    }
+
+    // While a prompt is up: once it is gone, take the keyboard back.
+    Timer {
+        interval: 250
+        repeat: true
+        running: root.waitingPrompt && root.shown
+        onTriggered: {
+            if (ctl.promptOpen())
+                return
+            root.note("prompt gone, taking the keyboard back")
+            root.waitingPrompt = false
+            root.hadFocus = false
+            root.requestActivate()
         }
     }
 

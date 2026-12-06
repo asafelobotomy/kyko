@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-06
+
+### Fixed
+
+- The drop-down stays open when a password prompt takes the keyboard (uQ's polkit dialog for run0, pkexec or systemctl, pinentry for git and gpg, ssh askpass, the keyring), so the command's progress is still in sight, and it takes the keyboard back once the prompt closes. Any other window still hides it.
+- The drop-down no longer claims the keyboard back each time it loses it while open (a pinned drop-down could not hand the keyboard to another window).
+- On Hyprland, a password window (pinentry, the keyring) that opens while the drop-down is shown gets the keyboard, so the password can be typed straight away.
+
 ## [1.6.0] - 2026-12-06
 
 ### Added
