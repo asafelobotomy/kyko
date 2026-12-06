@@ -405,7 +405,7 @@ mod notify_tests {
 
 #[cfg(test)]
 mod finish_tests {
-    use super::{Duration, NotifyOnFinish, finish_worth_telling, finished_text};
+    use super::{Duration, NotifyOnFinish, finish_worth_telling, finished_sound, finished_text};
 
     #[test]
     fn long_commands_notify_when_asked() {
@@ -452,5 +452,11 @@ mod finish_tests {
             finished_text(Duration::from_secs(7322), 0),
             "Finished after 2h 02m"
         );
+    }
+
+    #[test]
+    fn success_and_failure_sound_different() {
+        assert_eq!(finished_sound(0), "completion-success");
+        assert_eq!(finished_sound(2), "uq-command-failed");
     }
 }

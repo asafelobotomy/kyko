@@ -4,7 +4,9 @@
 #include <QtGui/QWindow>
 
 #include <QtCore/QPointer>
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QProcess>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QTimer>
 #include <QtGui/QFontMetricsF>
 #include <QtGui/QGuiApplication>
@@ -188,11 +190,22 @@ void GridView::bell(int mode) {
     if (QQuickWindow* w = window(); w && !w->isActive())
         w->alert(0);
     if (mode == 2) {
-        // libcanberra plays the theme's bell through the desktop's sound server; without it
-        // the bell is silent rather than a flash nobody asked for.
-        QProcess::startDetached(QStringLiteral("canberra-gtk-play"),
-                                {QStringLiteral("-i"), QStringLiteral("bell"), QStringLiteral("-d"),
-                                 QStringLiteral("kyko")});
+        // A program ringing in a loop gets one bell per 150 ms, not a process each.
+        static QElapsedTimer last;
+        if (last.isValid() && last.elapsed() < 150)
+            return;
+        last.start();
+        // On uQ, uqctl plays the terminal bell as Settings › Sound › Sounds says (its pack, its
+        // volume, or nothing). Elsewhere libcanberra plays the theme's bell through the desktop's
+        // sound server; without either the bell is silent rather than a flash nobody asked for.
+        if (!QStandardPaths::findExecutable(QStringLiteral("uqctl")).isEmpty())
+            QProcess::startDetached(QStringLiteral("uqctl"),
+                                    {QStringLiteral("sound"), QStringLiteral("play"),
+                                     QStringLiteral("bell-terminal")});
+        else
+            QProcess::startDetached(QStringLiteral("canberra-gtk-play"),
+                                    {QStringLiteral("-i"), QStringLiteral("bell-terminal"),
+                                     QStringLiteral("-d"), QStringLiteral("kyko")});
         return;
     }
     if (m_flash)

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-06
+
+### Changed
+
+- **The bell and finished commands follow uQ's sounds.** With `terminal.bell = "sound"`, the bell plays `bell-terminal` through `uqctl sound play` on uQ, so Settings › Sound › Sounds picks the pack and loudness (or silence); elsewhere canberra-gtk-play plays it as before. A program ringing in a loop gets one bell per 150 ms.
+- **A long command's notification has a sound:** `completion-success` when it worked, `uq-command-failed` when it didn't (other sound themes fall back to their `complete` and `dialog-error`).
+
 ## [1.7.0] - 2026-12-06
 
 ### Added
