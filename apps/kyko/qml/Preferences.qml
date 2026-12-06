@@ -9,8 +9,8 @@ import org.kyko.app
 Window {
     id: root
     visible: true
-    width: 760
-    height: 520
+    width: 820
+    height: 600
     minimumWidth: 560
     minimumHeight: 380
     title: "kyko Preferences"
@@ -35,13 +35,16 @@ Window {
     palette.mid: Qt.rgba(fg.r, fg.g, fg.b, 0.35)
     palette.dark: Qt.rgba(fg.r, fg.g, fg.b, 0.5)
 
-    property var pages: JSON.parse(ctl.prefsPages())
-    property int page: 0
+    // The settings pages, then Plugins (its own view, not a list of settings).
+    property var pages: JSON.parse(ctl.prefsPages()).concat([{ id: "plugins", title: "Plugins", items: [] }])
+    property int page: Math.max(0, pages.findIndex(p => p.id === ctl.prefsPage()))
+    readonly property bool onPlugins: pages[page].id === "plugins"
     property var vals: ({})
     property string fileError: ""
     property string status: ""
 
     Controller { id: ctl }
+    readonly property var controller: ctl
 
     function reload() {
         const v = JSON.parse(ctl.prefsValues())
@@ -112,7 +115,20 @@ Window {
                 }
             }
 
+            PluginsPage {
+                visible: root.onPlugins
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                ctl: root.controller
+                fg: root.fg
+                dim: root.dim
+                accent: root.accent
+                bg: root.bg
+                radiusBase: root.radius
+            }
+
             Flickable {
+                visible: !root.onPlugins
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentHeight: items.implicitHeight
@@ -178,6 +194,7 @@ Window {
                     elide: Text.ElideRight
                 }
                 Button {
+                    visible: !root.onPlugins
                     text: "Reset this page"
                     onClicked: {
                         root.status = ctl.prefsReset(root.pages[root.page].id)

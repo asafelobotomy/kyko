@@ -1,0 +1,186 @@
+# kyko's plugin catalog: well-liked plugins from each shell's world, shown on the Plugins page.
+# Any other plugin can be added by name or address; this list only saves looking them up.
+#
+# source  as in plugins.toml (omz:NAME, owner/repo[/path], tool:NAME)
+# world   where it comes from: oh-my-zsh, zsh, fish, bash, any shell
+# instead what to use in a shell the plugin cannot run or be carried to
+# late    loads after the others (zsh-syntax-highlighting must come last)
+# tool:   needs (the program), package (Arch), init and env per shell
+
+[[plugin]]
+source = "zsh-users/zsh-autosuggestions"
+name = "Autosuggestions"
+world = "zsh"
+about = "Suggests the rest of the command in grey as you type, from your history."
+instead = { bash = "kyko's own suggestions (Preferences › Terminal)", fish = "fish does this itself" }
+
+[[plugin]]
+source = "zsh-users/zsh-syntax-highlighting"
+name = "Syntax highlighting"
+world = "zsh"
+about = "Colours the command line as you type: known commands green, mistakes red."
+instead = { fish = "fish does this itself" }
+late = true
+
+[[plugin]]
+source = "zsh-users/zsh-history-substring-search"
+name = "History substring search"
+world = "zsh"
+about = "Up and Down search the history for what you have typed so far."
+instead = { bash = "kyko's extras bind Up and Down to history search", fish = "fish does this itself" }
+
+[[plugin]]
+source = "Aloxaf/fzf-tab"
+name = "fzf-tab"
+world = "zsh"
+about = "Tab completion in a fuzzy finder with previews. Needs fzf."
+instead = { fish = "fzf.fish (in this list)" }
+
+[[plugin]]
+source = "hlissner/zsh-autopair"
+name = "Auto-pair"
+world = "zsh"
+about = "Types the closing bracket or quote for you, and deletes pairs together."
+instead = { fish = "autopair.fish (in this list)" }
+
+[[plugin]]
+source = "MichaelAquilina/zsh-you-should-use"
+name = "You should use"
+world = "zsh"
+about = "Reminds you when you type a command you have an alias for."
+
+[[plugin]]
+source = "omz:git"
+name = "git aliases"
+world = "oh-my-zsh"
+about = "Over 200 short git aliases: gst, gco, gp, glog…"
+
+[[plugin]]
+source = "omz:archlinux"
+name = "Arch Linux"
+world = "oh-my-zsh"
+about = "Aliases for pacman and AUR helpers (pacupg, pacin, parupd…) and a few Arch helpers."
+
+[[plugin]]
+source = "omz:extract"
+name = "extract"
+world = "oh-my-zsh"
+about = "One command, extract, unpacks any archive: tar, zip, 7z, rar, deb…"
+
+[[plugin]]
+source = "omz:web-search"
+name = "Web search"
+world = "oh-my-zsh"
+about = "Search the web from the terminal: google, ddg, archwiki, aur, github…"
+
+[[plugin]]
+source = "omz:colored-man-pages"
+name = "Coloured man pages"
+world = "oh-my-zsh"
+about = "man pages in colour: headings, options and arguments stand out."
+
+[[plugin]]
+source = "omz:copypath"
+name = "copypath"
+world = "oh-my-zsh"
+about = "copypath copies the current folder's (or a file's) full path to the clipboard."
+
+[[plugin]]
+source = "omz:sudo"
+name = "sudo"
+world = "oh-my-zsh"
+about = "Press Esc twice to put sudo in front of the command (or the last one)."
+instead = { fish = "fish does this itself: Alt+S" }
+
+[[plugin]]
+source = "IlanCosman/tide"
+name = "Tide prompt"
+world = "fish"
+about = "A fast, good-looking prompt with a wizard: run tide configure."
+instead = { bash = "kyko's prompt", zsh = "kyko's prompt, or Starship (in this list)" }
+
+[[plugin]]
+source = "jorgebucaran/autopair.fish"
+name = "autopair.fish"
+world = "fish"
+about = "Types the closing bracket or quote for you, and deletes pairs together."
+instead = { zsh = "Auto-pair (in this list)" }
+
+[[plugin]]
+source = "PatrickF1/fzf.fish"
+name = "fzf.fish"
+world = "fish"
+about = "Fuzzy search for files, history, git log and status, processes and variables. Needs fzf."
+instead = { zsh = "fzf-tab (in this list)", bash = "fzf's own keys (kyko's extras)" }
+
+[[plugin]]
+source = "nickeb96/puffer-fish"
+name = "puffer-fish"
+world = "fish"
+about = "Typing ... becomes ../.., !! the last command and !$ its last word."
+instead = { bash = "bash does !! and !$ itself", zsh = "zsh does !! and !$ itself" }
+
+[[plugin]]
+source = "meaningful-ooo/sponge"
+name = "sponge"
+world = "fish"
+about = "Keeps typos and failed commands out of your history."
+
+[[plugin]]
+source = "Bash-it/bash-it/aliases/available/general.aliases.bash"
+name = "General aliases"
+world = "bash"
+about = "bash-it's everyday aliases: ll, la, l, .., …, md, rd, _ for sudo."
+
+[[plugin]]
+source = "Bash-it/bash-it/plugins/available/cht-sh.plugin.bash"
+name = "cht.sh"
+world = "bash"
+about = "cht.sh tar, cht.sh rust :list: cheat sheets for commands and languages."
+
+[[plugin]]
+source = "tool:zoxide"
+name = "zoxide"
+world = "any shell"
+about = "A smarter cd: z proj jumps to the folder you use most that matches."
+needs = "zoxide"
+package = "zoxide"
+init = { bash = 'eval "$(zoxide init bash)"', zsh = 'eval "$(zoxide init zsh)"', fish = "zoxide init fish | source" }
+
+[[plugin]]
+source = "tool:atuin"
+name = "Atuin"
+world = "any shell"
+about = "Searchable history with times, folders and exit codes on Ctrl+R. Sync stays off unless you sign in."
+needs = "atuin"
+package = "atuin"
+init = { zsh = 'eval "$(atuin init zsh --disable-up-arrow)"', fish = "atuin init fish --disable-up-arrow | source" }
+instead = { bash = "fzf's Ctrl+R (kyko's extras)" }
+
+[[plugin]]
+source = "tool:carapace"
+name = "Carapace"
+world = "any shell"
+about = "Completions for over 1000 commands in every shell, and each shell's own completions in the others."
+needs = "carapace"
+package = "carapace-bin"
+env = { CARAPACE_BRIDGES = "zsh,fish,bash,inshellisense" }
+init = { bash = "source <(carapace _carapace)", zsh = "source <(carapace _carapace)", fish = "carapace _carapace | source" }
+
+[[plugin]]
+source = "tool:starship"
+name = "Starship"
+world = "any shell"
+about = "A fast prompt with git, language versions and more, the same in every shell."
+needs = "starship"
+package = "starship"
+init = { bash = 'eval "$(starship init bash)"', zsh = 'eval "$(starship init zsh)"', fish = "starship init fish | source" }
+
+[[plugin]]
+source = "tool:direnv"
+name = "direnv"
+world = "any shell"
+about = "Loads a folder's .envrc when you cd into it, and unloads it when you leave."
+needs = "direnv"
+package = "direnv"
+init = { bash = 'eval "$(direnv hook bash)"', zsh = 'eval "$(direnv hook zsh)"', fish = "direnv hook fish | source" }

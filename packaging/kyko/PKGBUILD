@@ -64,6 +64,7 @@ package() {
   # `kyko toggle` and the first Run start the drop-down through D-Bus activation.
   install -Dm644 packaging/org.kyko.Terminal1.service "$pkgdir/usr/share/dbus-1/services/org.kyko.Terminal1.service"
   install -Dm644 packaging/org.kyko.Kyko.desktop "$pkgdir/usr/share/applications/org.kyko.Kyko.desktop"
+  install -Dm644 packaging/org.kyko.Kyko.Plugins.desktop "$pkgdir/usr/share/applications/org.kyko.Kyko.Plugins.desktop"
   # Dolphin's "Open in kyko" on folders.
   install -Dm644 packaging/kyko-open-here.desktop "$pkgdir/usr/share/kio/servicemenus/kyko-open-here.desktop"
   install -Dm644 packaging/org.kyko.Kyko.metainfo.xml "$pkgdir/usr/share/metainfo/org.kyko.Kyko.metainfo.xml"

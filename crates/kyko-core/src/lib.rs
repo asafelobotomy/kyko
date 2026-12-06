@@ -7,6 +7,7 @@ pub mod integration;
 pub mod keys;
 pub mod layout;
 pub mod paths;
+pub mod plugins;
 pub mod prefs;
 pub mod remote;
 pub mod runq;

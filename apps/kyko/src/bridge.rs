@@ -124,6 +124,10 @@ pub mod ffi {
         fn kyko_prefs_set(key: &str, json: &str) -> String;
         fn kyko_prefs_reset(page: &str) -> String;
         fn kyko_prefs_key(key: u32, mods: u32, text: &str) -> String;
+        fn kyko_prefs_page() -> String;
+        fn kyko_plugins_state() -> String;
+        fn kyko_plugins_start(args: &str) -> String;
+        fn kyko_plugins_poll() -> String;
         fn kyko_set_visible(visible: bool);
         fn kyko_palette_bg() -> u32;
         fn kyko_palette_fg() -> u32;
@@ -393,6 +397,26 @@ fn kyko_prefs_key(key: u32, mods: u32, text: &str) -> String {
     kyko_core::keys::KeySeq::from_qt(key, mods, text)
         .map(|s| s.to_string())
         .unwrap_or_default()
+}
+
+fn kyko_prefs_page() -> String {
+    crate::plugins::page()
+}
+
+fn kyko_plugins_state() -> String {
+    crate::plugins::state()
+}
+
+fn kyko_plugins_start(args: &str) -> String {
+    crate::plugins::start(args)
+}
+
+fn kyko_plugins_poll() -> String {
+    crate::plugins::poll()
+}
+
+pub fn set_prefs_page(page: String) {
+    crate::plugins::set_page(page);
 }
 
 fn kyko_prefs_reset(page: &str) -> String {

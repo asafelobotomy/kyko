@@ -38,6 +38,11 @@ id = "behaviour"
 label = "Hide when it loses focus"
 keywords = ["focus", "click", "full-screen", "fullscreen", "animation", "slide"]
 
+[[setting]]
+id = "plugins"
+label = "Shell plugins"
+keywords = ["plugin", "plugins", "oh-my-zsh", "omz", "zsh", "fish", "fisher", "bash-it", "tide", "alias", "aliases", "zoxide", "starship"]
+
 [[command]]
 id = "config"
 argv = ["/usr/bin/kyko", "config", "show", "--json"]
@@ -55,3 +60,12 @@ args = [
   { name = "key", pattern = '^window\.(position|shape|dim_pct|width_pct|height_pct|side_width_pct|side_height_pct|center_width_pct|center_height_pct|above_fullscreen|hide_on_focus_loss|animations)$' },
   { name = "value", pattern = '^(top|bottom|left|right|center|island|sheet|true|false|[0-9]{1,3})$' },
 ]
+
+# The chosen shell plugins and how each runs in every shell. Read-only: changes happen in kyko's
+# own Plugins page (org.kyko.Kyko.Plugins.desktop), which may fetch from the network.
+[[command]]
+id = "plugins"
+argv = ["/usr/bin/kyko", "plugins", "list", "--json"]
+output = "json"
+timeout_ms = 5000
+watch = { files = ["~/.config/kyko/plugins.toml"] }

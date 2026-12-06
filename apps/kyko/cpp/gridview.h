@@ -55,6 +55,12 @@ public:
     Q_INVOKABLE QString prefsSet(const QString& key, const QString& json) const;
     Q_INVOKABLE QString prefsReset(const QString& page) const;
     Q_INVOKABLE QString prefsKey(int key, int mods, const QString& text) const;
+    // The page Preferences opens on, and the Plugins page: its state as JSON; a change runs in
+    // the background (start answers "" or why not), poll says when it ended and how.
+    Q_INVOKABLE QString prefsPage() const;
+    Q_INVOKABLE QString pluginsState() const;
+    Q_INVOKABLE QString pluginsStart(const QString& argsJson) const;
+    Q_INVOKABLE QString pluginsPoll() const;
     // Test aid: where to save the window's screen (KYKO_TEST_SHOT), and after how many ms.
     Q_INVOKABLE QString shot() const;
     Q_INVOKABLE int shotDelay() const;

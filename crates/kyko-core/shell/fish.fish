@@ -4,6 +4,12 @@ set -e KYKO_SHELL_INTEGRATION_LOADED
 set -q __kyko_loaded; and exit 0
 set -g __kyko_loaded 1
 
+# The plugins chosen in Preferences › Plugins (`kyko plugins`): before kyko decides on its
+# prompt, so a prompt plugin (Tide) wins.
+if set -q KYKO_PLUGINS[1]; and test -r "$KYKO_PLUGINS/load.fish"
+    source "$KYKO_PLUGINS/load.fish"
+end
+
 # fish 4 marks the prompt, command line and output itself (its `mark-prompt` feature), with the
 # command line and click-to-move, and reports the folder: kyko then only adds what fish does not.
 set -g __kyko_marks 1

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Plugins from any shell** (Preferences › Plugins, `kyko plugins`, and a Plugins tab on kyko's
+  uQ Settings page). Pick favourites from oh-my-zsh (`omz:git`), the zsh world, Fisher, bash-it,
+  any git repository or folder, and tools like zoxide, Atuin, Carapace, Starship and direnv; a
+  catalog of 25 well-liked ones is built in. Every tab kyko opens loads them: as written in the
+  shell they were made for, and carried over to your other shells, where their aliases and
+  settings are rewritten and their commands run in the plugin's own shell (oh-my-zsh's `extract`
+  works in bash and fish). What only makes sense inside its own shell (key bindings, line-editor
+  widgets, commands that change the folder) is listed as left out, with the catalog's suggestion
+  for that shell. Plugins are shallow git clones under `~/.local/share/kyko/plugins`; the list is
+  `~/.config/kyko/plugins.toml`. Nothing touches your dotfiles.
+
 ## [1.4.3] - 2026-12-05
 
 ### Added

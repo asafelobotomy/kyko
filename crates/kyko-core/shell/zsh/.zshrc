@@ -9,6 +9,13 @@ unset KYKO_SHELL_INTEGRATION_LOADED
 [ -n "$__kyko_loaded" ] && { unset __kyko_user; return 0 }
 typeset -g __kyko_loaded=1
 
+# The plugins chosen in Preferences › Plugins (`kyko plugins`): before kyko decides on its
+# prompt, so a prompt plugin wins, and before the extras, which skip what a plugin loaded.
+if [ -n "$KYKO_PLUGINS" ] && [ -r "$KYKO_PLUGINS/load.zsh" ]; then
+    [ -r "$KYKO_PLUGINS/fpath.zsh" ] && . "$KYKO_PLUGINS/fpath.zsh"
+    . "$KYKO_PLUGINS/load.zsh"
+fi
+
 autoload -Uz add-zsh-hook
 zmodload zsh/datetime 2>/dev/null
 __kyko_draw=

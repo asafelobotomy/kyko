@@ -186,6 +186,13 @@ QString Controller::prefsKey(int key, int mods, const QString& text) const {
     const std::string t = text.toStdString();
     return str(kyko_prefs_key(quint32(key), quint32(mods), rust::Str(t.data(), t.size())));
 }
+QString Controller::prefsPage() const { return str(kyko_prefs_page()); }
+QString Controller::pluginsState() const { return str(kyko_plugins_state()); }
+QString Controller::pluginsStart(const QString& argsJson) const {
+    const std::string a = argsJson.toStdString();
+    return str(kyko_plugins_start(rust::Str(a.data(), a.size())));
+}
+QString Controller::pluginsPoll() const { return str(kyko_plugins_poll()); }
 QString Controller::shot() const { return str(kyko_test_shot()); }
 int Controller::shotDelay() const {
     const int ms = qEnvironmentVariableIntValue("KYKO_TEST_MS");

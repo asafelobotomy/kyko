@@ -12,6 +12,7 @@ SettingsPage {
     property string highlight
     property var values: null
     property string problem: ""
+    property var plugins: null
     readonly property string position: values ? values["window.position"] : "top"
     readonly property var sizeKeys: Logic.sizeKeys(position)
 
@@ -37,8 +38,12 @@ SettingsPage {
     }
 
     onCtxChanged: {
-        if (page.ctx)
+        if (page.ctx) {
             page.ctx.command.watch("config", page.show);
+            page.ctx.command.watch("plugins", function (result) {
+                page.plugins = Logic.pluginsOf(result);
+            });
+        }
     }
 
     banners: [
@@ -162,6 +167,40 @@ SettingsPage {
                 onChosen: function (v) {
                     page.set("window.animations", v);
                 }
+            }
+        }
+    }
+
+    SettingsTab {
+        title: "Plugins"
+        iconName: "plugins"
+
+        SettingsCard {
+            title: "Shell plugins from any shell"
+            iconName: "plugins"
+            help: "Favourites from oh-my-zsh, zsh, Fisher and bash-it, loaded in every kyko tab. In your other shells kyko carries over their aliases, settings and commands."
+
+            Repeater {
+                model: page.plugins ? page.plugins.plugins : []
+                delegate: SettingRow {
+                    required property var modelData
+                    settingId: "plugins"
+                    label: modelData.name
+                    highlight: page.highlight
+                    UqLabel {
+                        text: Logic.pluginLine(modelData, page.plugins.shell)
+                        opacity: 0.8
+                    }
+                }
+            }
+            UqLabel {
+                visible: page.plugins !== null && page.plugins.plugins.length === 0
+                text: "No plugins yet."
+                opacity: 0.8
+            }
+            Button {
+                text: "Choose plugins in kyko"
+                onClicked: page.ctx.openApp("org.kyko.Kyko.Plugins.desktop")
             }
         }
     }
