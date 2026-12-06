@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-06
+
 ### Added
 
 - A prompt designer, like fish's Tide but for bash, zsh and fish alike (`[prompt]` in the config): three styles (lean, classic, rainbow), items on the left and right (folder, git, Python, Node, Rust, the last command's time, jobs, clock, user and host), one or two lines, a frame, a blank line before it, few or many icons, and the separator shape. Preferences has a Prompt page with a live preview, and `kyko-prompt configure` asks one question at a time, showing each choice as it would look. `use = "always"` puts kyko's prompt in place of your own; `auto` (the default) only where your shell files set none.
