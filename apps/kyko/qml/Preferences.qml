@@ -1,7 +1,9 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Window
+import QtQuick.Dialogs
 import org.kyko.app
 
 // kyko's Preferences (spec 2.6): an ordinary window over config.toml. Every change is written at
@@ -34,6 +36,11 @@ Window {
     palette.highlightedText: bg
     palette.mid: Qt.rgba(fg.r, fg.g, fg.b, 0.35)
     palette.dark: Qt.rgba(fg.r, fg.g, fg.b, 0.5)
+    // The file dialog's bars and its picked row.
+    palette.light: Qt.lighter(bg, 1.5)
+    palette.midlight: Qt.lighter(bg, 1.3)
+    palette.alternateBase: Qt.lighter(bg, 1.15)
+    palette.placeholderText: Qt.rgba(fg.r, fg.g, fg.b, 0.6)
 
     property var pages: JSON.parse(ctl.prefsPages())
     property int page: 0
@@ -42,6 +49,17 @@ Window {
     property string status: ""
 
     Controller { id: ctl }
+
+    FileDialog {
+        id: themeFile
+        title: "A theme from kitty, Ghostty, Alacritty, Windows Terminal, iTerm2, base16 or Xresources"
+        currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
+        onAccepted: {
+            const why = ctl.importTheme(selectedFile.toString())
+            root.status = why
+            root.reload()
+        }
+    }
 
     function reload() {
         const v = JSON.parse(ctl.prefsValues())
@@ -112,6 +130,27 @@ Window {
                 }
             }
 
+            // The Prompt page: how the prompt looks with what is set below, redrawn on each change.
+            Rectangle {
+                visible: root.pages[root.page].id === "prompt"
+                Layout.fillWidth: true
+                Layout.preferredHeight: visible ? promptPicture.implicitHeight + 24 : 0
+                radius: Math.round(root.radius * 0.6)
+                color: root.panel
+                Text {
+                    id: promptPicture
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.margins: 12
+                    textFormat: Text.RichText
+                    font.family: "monospace"
+                    font.pixelSize: 14
+                    lineHeight: 1.15
+                    text: root.vals && parent.visible ? ctl.promptPreview() : ""
+                }
+            }
+
             Flickable {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -177,6 +216,12 @@ Window {
                     wrapMode: Text.Wrap
                     elide: Text.ElideRight
                 }
+                // Appearance: colours from another terminal's theme file.
+                Button {
+                    visible: root.pages[root.page].id === "appearance"
+                    text: "Import a theme file…"
+                    onClicked: themeFile.open()
+                }
                 Button {
                     text: "Reset this page"
                     onClicked: {
@@ -228,7 +273,7 @@ Window {
             implicitWidth: 200
             text: item_.current
             // Empty follows the theme: show the font that is in use.
-            placeholderText: root.vals["terminal.font_now"] || ""
+            placeholderText: item_.key === "terminal.font" ? (root.vals["terminal.font_now"] || "") : ""
             placeholderTextColor: root.dim
             onEditingFinished: root.save(item_.key, text)
         }

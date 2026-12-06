@@ -40,6 +40,11 @@ pub struct Look {
     pub edit_buttons: bool,
     pub suggestions: bool,
     pub highlight: bool,
+    pub failed_tint: bool,
+    pub cursor_trail: bool,
+    /// The background picture's path, "" for none, and how much of it shows (percent).
+    pub background_image: String,
+    pub background_image_pct: u32,
     /// Programs may set the clipboard with OSC 52.
     pub programs_write_clipboard: bool,
     pub shell_integration: bool,
@@ -156,6 +161,15 @@ pub fn load() -> Look {
         edit_buttons: config.terminal.edit_buttons,
         suggestions: config.terminal.suggestions,
         highlight: config.terminal.highlight,
+        failed_tint: config.terminal.failed_tint,
+        cursor_trail: config.terminal.cursor_trail,
+        background_image: w
+            .background_image
+            .as_ref()
+            .filter(|p| p.is_file())
+            .map(|p| p.display().to_string())
+            .unwrap_or_default(),
+        background_image_pct: w.background_image_pct,
         programs_write_clipboard: config.advanced.programs_write_clipboard,
         shell_integration: config.terminal.shell_integration,
         shell_extras: config.terminal.shell_extras,

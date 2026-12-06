@@ -640,6 +640,7 @@ dependencies = [
  "kyko-diag",
  "kyko-hotkey",
  "kyko-link",
+ "kyko-prompt",
  "kyko-proto",
  "kyko-term",
  "libc",
@@ -691,6 +692,9 @@ dependencies = [
 [[package]]
 name = "kyko-prompt"
 version = "1.5.0"
+dependencies = [
+ "kyko-core",
+]
 
 [[package]]
 name = "kyko-proto"

@@ -16,6 +16,7 @@ kyko-core.workspace = true
 kyko-diag.workspace = true
 kyko-hotkey = { path = "../../crates/kyko-hotkey" }
 kyko-link = { path = "../../crates/kyko-link" }
+kyko-prompt = { path = "../kyko-prompt" }
 kyko-proto = { path = "../../crates/kyko-proto" }
 kyko-term = { path = "../../crates/kyko-term" }
 libc = "0.2"

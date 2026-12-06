@@ -13,9 +13,11 @@ use crate::theme::{CustomColors, FALLBACK, ThemeSource, parse_rgb};
 
 mod actions;
 mod fields;
+mod prompt;
 mod reader;
 
 pub use actions::*;
+pub use prompt::*;
 use reader::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,6 +124,10 @@ pub struct WindowConfig {
     /// How opaque the terminal's background is, in percent: below 100 the desktop (and its blur)
     /// shows through. Cells a program coloured stay opaque.
     pub opacity_pct: u32,
+    /// A picture behind the text, or None.
+    pub background_image: Option<std::path::PathBuf>,
+    /// How much of the picture shows through the background colour, in percent.
+    pub background_image_pct: u32,
     pub monitor: Monitor,
     pub above_fullscreen: bool,
     pub hide_on_focus_loss: bool,
@@ -166,6 +172,10 @@ pub struct TerminalConfig {
     /// Colours on the command line being typed (command, options, quotes, paths that exist),
     /// where the shell left it plain.
     pub highlight: bool,
+    /// A red shade behind the lines of commands that failed.
+    pub failed_tint: bool,
+    /// A short fading streak where the cursor jumps from.
+    pub cursor_trail: bool,
     /// Join character sequences the font draws as one (`=>`, `!=`); never under the cursor.
     pub ligatures: bool,
     /// Marks, folder reports and kyko's prompt in bash, zsh and fish.
@@ -201,6 +211,7 @@ pub struct Config {
     pub sessions: SessionsConfig,
     pub keys: Keys,
     pub advanced: AdvancedConfig,
+    pub prompt: PromptConfig,
 }
 
 impl Default for Config {
@@ -220,6 +231,8 @@ impl Default for Config {
                 center_height_pct: 60,
                 dim_pct: 40,
                 opacity_pct: 100,
+                background_image: None,
+                background_image_pct: 25,
                 monitor: Monitor::Focused,
                 above_fullscreen: true,
                 hide_on_focus_loss: true,
@@ -244,6 +257,8 @@ impl Default for Config {
                 edit_buttons: true,
                 suggestions: true,
                 highlight: true,
+                failed_tint: true,
+                cursor_trail: false,
                 ligatures: true,
                 shell_integration: true,
                 shell_extras: true,
@@ -257,6 +272,7 @@ impl Default for Config {
                 programs_write_clipboard: false,
                 allow_run: true,
             },
+            prompt: PromptConfig::default(),
         }
     }
 }

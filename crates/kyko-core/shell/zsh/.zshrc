@@ -12,9 +12,11 @@ typeset -g __kyko_loaded=1
 autoload -Uz add-zsh-hook
 zmodload zsh/datetime 2>/dev/null
 __kyko_draw=
-if [ "$KYKO_PROMPT" = 1 ] && [ "$PROMPT" = "$__kyko_prompt_system" ] && [ -z "$STARSHIP_SESSION_KEY" ] \
-    && command -v kyko-prompt >/dev/null; then
-    __kyko_draw=1
+if [ "$KYKO_PROMPT" = 1 ] && [ -z "$STARSHIP_SESSION_KEY" ] && command -v kyko-prompt >/dev/null; then
+    case "$(kyko-prompt use 2>/dev/null)" in
+        always) __kyko_draw=1 ;;
+        auto) [ "$PROMPT" = "$__kyko_prompt_system" ] && __kyko_draw=1 ;;
+    esac
 fi
 # $1 percent-encoded enough for an OSC parameter, into REPLY.
 __kyko_url() {
@@ -33,7 +35,7 @@ __kyko_precmd() {
     __kyko_ran= __kyko_t0=
     printf '\e]7;file://%s%s\a' "${HOST:-}" "$PWD"
     printf '\e]133;A\a'
-    [ -n "$__kyko_draw" ] && PROMPT="$(kyko-prompt render --shell zsh --status "$s" --duration "$ms")%{$(printf '\e]133;B\a')%}"
+    [ -n "$__kyko_draw" ] && PROMPT="$(kyko-prompt render --shell zsh --status "$s" --duration "$ms" --columns "${COLUMNS:-80}")%{$(printf '\e]133;B\a')%}"
 }
 __kyko_preexec() {
     __kyko_ran=1

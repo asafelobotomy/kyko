@@ -36,6 +36,14 @@ The package installs a desktop entry and icon, so kyko shows up as a terminal em
   and folders, programs, and (with fish installed, whatever your shell) the subcommands and
   flags of about a thousand programs. Ctrl+Space lists every choice with what it is, and the
   line you type is coloured the way fish colours it (red for a command that doesn't exist).
+- **Your prompt, your way:** kyko's prompt for bash, zsh and fish comes in three styles (lean,
+  classic, rainbow), with the items you choose on the left and right (folder, git, Python,
+  Node, Rust, how long the last command took, jobs, time, user), one or two lines, and the
+  icons and separators you like. Design it in Preferences › Prompt with a live preview, or
+  answer a few questions in `kyko-prompt configure`.
+- **Looks:** load a theme file from kitty, Ghostty, Alacritty, Windows Terminal, iTerm2,
+  base16 or Xresources (`kyko theme import FILE`, or Preferences › Appearance), put a picture
+  behind the text, shade failed commands red, and leave a fading trail where the cursor jumps.
 - **Scrollback:** search it (Ctrl+Shift+F), open it in a pager (Ctrl+Shift+H), or drag the
   scrollbar.
 - **Remote control:** `kyko @ ls`, `kyko @ launch`, `kyko @ send-text` and more, like

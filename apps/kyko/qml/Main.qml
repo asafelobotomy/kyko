@@ -16,12 +16,30 @@ Window {
     Controller {
         id: ctl
         // Follows the theme: the background the grids draw on.
-        onLookChanged: root.color = root.backdrop()
+        onLookChanged: {
+            root.color = root.backdrop()
+            picture.path = ctl.backgroundImage()
+            picture.strength = ctl.setting("background_image_pct") / 100
+        }
         // The last tab closed: a windowed kyko has nothing left to show.
         onCommand: function (code) { if (code === 3) Qt.quit() }
     }
     title: ctl.fixedTitle().length > 0 ? ctl.fixedTitle()
            : ws.title.length > 0 ? "kyko: " + ws.title : "kyko"
+
+    // `window.background_image`, over the theme's colour, under the panes (which leave their
+    // default background to this).
+    Image {
+        id: picture
+        anchors.fill: parent
+        property string path: ctl.backgroundImage()
+        property real strength: ctl.setting("background_image_pct") / 100
+        visible: path.length > 0
+        source: visible ? "file://" + path : ""
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        opacity: strength * Math.max(30, Math.min(100, ctl.setting("opacity_pct"))) / 100
+    }
 
     Workspace {
         id: ws
