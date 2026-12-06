@@ -174,6 +174,7 @@ fn every_key_set() {
             smart_copy_paste: false,
             edit_buttons: false,
             suggestions: false,
+            highlight: false,
             ligatures: false,
             shell_integration: false,
             shell_extras: false,

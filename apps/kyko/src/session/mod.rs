@@ -30,6 +30,7 @@ mod notify;
 mod remote;
 mod run;
 pub mod suggest;
+pub mod typing;
 mod workspace;
 
 use apply::*;
@@ -67,6 +68,8 @@ pub struct Frame {
     pub alt_screen: bool,
     /// A suggestion drawn after what is typed: its first cell (column, row) and the text.
     pub suggest: Option<(u16, u16, String)>,
+    /// Cells of what is typed to colour: column, row and what the text there is.
+    pub marks: Vec<(u16, u16, kyko_core::highlight::Kind)>,
 }
 
 /// What the window reads: the panes' frames and the tab layout.

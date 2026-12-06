@@ -5,15 +5,24 @@
 
 use super::Cmd;
 use kyko_core::complete::{self, Candidate};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// How many answers are kept before the cache starts again.
 const KEEP: usize = 256;
+/// How often, at most, the programs on `PATH` are listed again (after a command ran).
+const RELIST: Duration = Duration::from_secs(10);
 
 type Key = (String, String);
+
+enum Msg {
+    Ask(Key),
+    /// List the programs on `PATH` again.
+    Programs,
+}
 
 #[derive(Default)]
 struct Answers {
@@ -25,20 +34,25 @@ struct Answers {
 #[derive(Default)]
 pub struct Completer {
     answers: Arc<Mutex<Answers>>,
-    ask: Option<Sender<Key>>,
+    /// The names of the programs on `PATH`; empty until first listed.
+    programs: Arc<Mutex<HashSet<String>>>,
+    ask: Option<Sender<Msg>>,
 }
 
 impl Completer {
     /// Starts the thread; `wake` gets a redraw when an answer is ready.
     pub(super) fn start(wake: Sender<Cmd>) -> Completer {
         let answers: Arc<Mutex<Answers>> = Arc::default();
+        let programs: Arc<Mutex<HashSet<String>>> = Arc::default();
         let (tx, rx) = channel();
-        let shared = answers.clone();
+        let _ = tx.send(Msg::Programs);
+        let (shared, names) = (answers.clone(), programs.clone());
         let started = std::thread::Builder::new()
             .name("kyko-complete".into())
-            .spawn(move || work(rx, shared, wake));
+            .spawn(move || work(rx, shared, names, wake));
         Completer {
             answers,
+            programs,
             ask: started.ok().map(|_| tx),
         }
     }
@@ -58,7 +72,7 @@ impl Completer {
         if a.asked.as_ref() != Some(&key) {
             a.asked = Some(key.clone());
             if let Some(tx) = &self.ask {
-                let _ = tx.send(key);
+                let _ = tx.send(Msg::Ask(key));
             }
         }
         None
@@ -67,18 +81,62 @@ impl Completer {
     /// Forgets every answer: a command ran and may have changed the files.
     pub fn forget(&self) {
         self.answers.lock().unwrap().done.clear();
+        if let Some(tx) = &self.ask {
+            let _ = tx.send(Msg::Programs);
+        }
+    }
+
+    /// Whether a command by this name runs: a builtin, a program on `PATH`, or a path to a
+    /// program. `None` while the programs are still being listed.
+    pub fn runs(&self, name: &str, cwd: &str) -> Option<bool> {
+        if kyko_core::highlight::is_builtin(name) {
+            return Some(true);
+        }
+        if name.contains('/') {
+            return Some(resolve(cwd, name).is_file());
+        }
+        let p = self.programs.lock().unwrap();
+        (!p.is_empty()).then(|| p.contains(name))
     }
 }
 
-fn work(rx: Receiver<Key>, answers: Arc<Mutex<Answers>>, wake: Sender<Cmd>) {
+/// `word` (`~/`, absolute or relative) as a path from `cwd`.
+pub fn resolve(cwd: &str, word: &str) -> PathBuf {
+    if let Some(rest) = word.strip_prefix("~/") {
+        PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(rest)
+    } else if word == "~" {
+        PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
+    } else {
+        Path::new(cwd).join(word)
+    }
+}
+
+fn work(
+    rx: Receiver<Msg>,
+    answers: Arc<Mutex<Answers>>,
+    programs: Arc<Mutex<HashSet<String>>>,
+    wake: Sender<Cmd>,
+) {
     let path = std::env::var("PATH").unwrap_or_default();
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let fish = complete::which(&path, "fish");
-    while let Ok(mut key) = rx.recv() {
+    let mut listed: Option<Instant> = None;
+    while let Ok(first) = rx.recv() {
         // Only the newest question matters: older ones were typed over.
-        while let Ok(newer) = rx.try_recv() {
-            key = newer;
+        let mut key = None;
+        let mut relist = false;
+        for m in std::iter::once(first).chain(rx.try_iter()) {
+            match m {
+                Msg::Ask(k) => key = Some(k),
+                Msg::Programs => relist = true,
+            }
         }
+        if relist && listed.is_none_or(|t| t.elapsed() > RELIST) {
+            listed = Some(Instant::now());
+            let names = complete::commands(&path, "").into_iter().map(|c| c.word);
+            *programs.lock().unwrap() = names.collect();
+        }
+        let Some(key) = key else { continue };
         let found = answer(&key.1, Path::new(&key.0), &home, &path, fish.as_deref());
         {
             let mut a = answers.lock().unwrap();

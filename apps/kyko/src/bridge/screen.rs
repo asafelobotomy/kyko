@@ -91,6 +91,9 @@ pub(crate) fn kyko_snapshot(
         index: *index,
         text: text.clone(),
     }));
+    if let Some(f) = shared.frames.get(&pane) {
+        draw_marks(&f.marks, snap.cols, out);
+    }
     if let Some(s) = shared.frames.get(&pane).and_then(|f| f.suggest.as_ref()) {
         draw_suggestion(s, snap.cols, out, extras);
     }
