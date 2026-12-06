@@ -22,7 +22,7 @@ uq=${KYKO_UQ:-/opt/uq}
 if [ "$mode" = container ]; then
     card=${SMOKE_CARD:?SMOKE_CARD must name the DRM card passed to the container}
     pacman -Syu --noconfirm --needed rust gcc git pkgconf wayland libxkbcommon hyprland seatd mesa jq \
-        qt6-base qt6-declarative qt6-shadertools qt6-wayland layer-shell-qt dbus ttf-dejavu grim procps-ng pinentry >/dev/null
+        qt6-base qt6-declarative qt6-shadertools qt6-wayland layer-shell-qt dbus ttf-dejavu grim procps-ng pinentry kguiaddons kwindowsystem >/dev/null
     git init -q /opt/uq && git -C /opt/uq fetch -q --depth 1 https://github.com/asafelobotomy/uq "$uq_rev"
     git -C /opt/uq checkout -q FETCH_HEAD
     /opt/uq/tests/live/tools/build-uqinput.sh /usr/local/bin/uqinput
@@ -99,9 +99,10 @@ keys() { printf '%s\n' "$@" >&9; }
 visible() { busctl --user get-property org.kyko.Terminal1 /org/kyko/Terminal1 org.kyko.Terminal1 Visible 2>/dev/null | awk '{print $2}'; }
 # Types a command into whatever has the keyboard; true when kyko's shell ran it.
 kyko_has_keys() {
-    rm -f "$tmp/$1"
-    keys "type touch $tmp/$1" "key Return" "sleep 300"
-    wait_for '[ -e "$tmp/$1" ]'
+    mark="$tmp/$1"
+    rm -f "$mark"
+    keys "type touch $mark" "key Return" "sleep 300"
+    wait_for '[ -e "$mark" ]'
 }
 show() {
     "$bin" show
@@ -121,7 +122,7 @@ prompt() {
     pids+=($pr)
     sleep 2
 }
-prompt_got() { keys "type $1" "key Return" "sleep 300"; wait_for 'grep -qE "PROMPT-GOT:$1|^D $1" "$tmp/prompt.log"'; }
+prompt_got() { word=$1; keys "type $word" "key Return" "sleep 300"; wait_for 'grep -qE "PROMPT-GOT:$word|^D $word" "$tmp/prompt.log"'; }
 
 # A window with the keyboard and the pointer resting on it, as on a desktop in use.
 QT_WAYLAND_SHELL_INTEGRATION=xdg-shell "$tmp/bin/deskwin" "$src/tests/fixtures/prompt-window.qml" >"$tmp/desk.log" 2>&1 & pids+=($!)
@@ -134,16 +135,17 @@ shot "1-shown"
 kyko_has_keys start && ok "kyko has the keyboard once shown" || bad "typing did not reach kyko's shell"
 
 check_prompt() { # NAME [FIXTURE ARG]
+    local what="$1${2:+ $2}"
     prompt "$@"
     shot "2-$1"
-    [ "$(visible)" = true ] && ok "$1 $2: kyko stayed open" || bad "$1 $2: kyko hid when the prompt opened"
-    prompt_got secret1 && ok "$1 $2: the prompt has the keyboard" || bad "$1 $2: typing did not reach the prompt"
-    [ -e "$tmp/secret1" ] && bad "$1 $2: kyko's shell got the password"
+    [ "$(visible)" = true ] && ok "$what: kyko stayed open" || bad "$what: kyko hid when the prompt opened"
+    prompt_got secret1 && ok "$what: the prompt has the keyboard" || bad "$what: typing did not reach the prompt"
+    [ -e "$tmp/secret1" ] && bad "$what: kyko's shell got the password"
     kill "$pr" 2>/dev/null || true; wait "$pr" 2>/dev/null || true
     pkill -x pinentry-qt 2>/dev/null || true
     sleep 1
-    [ "$(visible)" = true ] || bad "$1 $2: kyko hid when the prompt closed"
-    kyko_has_keys "after-$1" && ok "$1 $2: kyko has the keyboard again" || bad "$1 $2: kyko did not get the keyboard back (focus: $(focused_app))"
+    [ "$(visible)" = true ] || bad "$what: kyko hid when the prompt closed"
+    kyko_has_keys "after-$1" && ok "$what: kyko has the keyboard again" || bad "$what: kyko did not get the keyboard back (focus: $(focused_app))"
 }
 check_prompt pinentry-qt
 check_prompt plainwin prompt-layer.qml uq-polkit
