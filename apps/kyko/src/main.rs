@@ -11,6 +11,7 @@ mod control;
 mod hotkey;
 mod icat;
 mod prefs;
+mod prompt;
 mod remote;
 mod session;
 // uQ's shared theme watcher, vendored as is (uq/native.toml pins it).

@@ -125,6 +125,7 @@ pub mod ffi {
         fn kyko_prefs_reset(page: &str) -> String;
         fn kyko_prefs_key(key: u32, mods: u32, text: &str) -> String;
         fn kyko_set_visible(visible: bool);
+        fn kyko_prompt_open() -> bool;
         fn kyko_palette_bg() -> u32;
         fn kyko_palette_fg() -> u32;
         fn kyko_palette_cursor() -> u32;
@@ -228,6 +229,10 @@ fn kyko_set_visible(visible: bool) {
     if let Some(s) = SERVICE.get() {
         s.set_visible(visible);
     }
+}
+
+fn kyko_prompt_open() -> bool {
+    crate::prompt::prompt_open()
 }
 
 fn kyko_setting(name: &str) -> i32 {

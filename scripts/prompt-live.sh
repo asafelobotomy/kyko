@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# The drop-down stays open while a password prompt has the keyboard, and takes the keyboard back
+# when the prompt closes; any other window still hides it (window.hide_on_focus_loss).
+#
+#   scripts/prompt-live.sh hyprland    as a user, with seatd running (container mode does this)
+#   docker run --rm --init --device "$card" -e SMOKE_CARD="$card" -e SMOKE_UID="$(id -u)" \
+#       -v "$PWD:/src" archlinux:latest bash /src/scripts/prompt-live.sh container
+#
+# Container mode installs what is needed, builds kyko, and runs the Hyprland checks (CI job
+# `hyprland`; Hyprland needs a DRM card, vkms on the runner). Keys come from uQ's uqinput (pinned).
+# The prompts are tests/fixtures/prompt-window.qml run as `pinentry-qt` (a window, as GnuPG's) and
+# tests/fixtures/prompt-layer.qml as the `uq-polkit` layer (uQ's polkit agent).
+# Not on sway: sway moves the keyboard off a layer surface when it turns Exclusive to OnDemand, so
+# the drop-down loses focus there the moment it gets it, prompt or not.
+set -eu
+mode=${1:?usage: prompt-live.sh hyprland|container}
+src=$(cd "$(dirname "$0")/.." && pwd)
+uq_rev=90d5e5d69e9e7839afede09cb5be46523655f230
+
+if [ "$mode" = container ]; then
+    card=${SMOKE_CARD:?SMOKE_CARD must name the DRM card passed to the container}
+    pacman -Syu --noconfirm --needed rust gcc git pkgconf wayland libxkbcommon hyprland seatd mesa jq \
+        qt6-base qt6-declarative qt6-shadertools qt6-wayland layer-shell-qt dbus ttf-dejavu >/dev/null
+    git init -q /opt/uq && git -C /opt/uq fetch -q --depth 1 https://github.com/asafelobotomy/uq "$uq_rev"
+    git -C /opt/uq checkout -q FETCH_HEAD
+    /opt/uq/tests/live/tools/build-uqinput.sh /usr/local/bin/uqinput
+    id tester >/dev/null 2>&1 || useradd -m -u "${SMOKE_UID:-1000}" tester
+    chmod 666 "$card"
+    cp -r "$src" /home/tester/kyko && chown -R tester: /home/tester/kyko
+    SEATD_VTBOUND=0 seatd -u tester -l error &
+    su tester -c 'set -e; cd ~/kyko; cargo build --locked -p kyko -p kykod 2>&1 | tail -n 3
+        dbus-run-session -- bash scripts/prompt-live.sh hyprland'
+    exit $?
+fi
+
+[ "$mode" = hyprland ] || { echo "usage: prompt-live.sh hyprland|container"; exit 2; }
+command -v uqinput >/dev/null || { echo "uqinput missing (uQ tests/live/tools/build-uqinput.sh)"; exit 1; }
+bin=${KYKO_BIN:-$src/target/debug/kyko}
+qmlrt=$(command -v qml6 || echo /usr/lib/qt6/bin/qml)
+tmp=$(mktemp -d)
+export XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state"
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME/kyko" "$XDG_STATE_HOME" "$tmp/bin"
+chmod 700 "$XDG_RUNTIME_DIR"
+export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 QT_FORCE_STDERR_LOGGING=1 SHELL=/bin/bash
+printf '[theme]\nsource = "builtin:gruvbox-dark"\n' > "$XDG_CONFIG_HOME/kyko/config.toml"
+ln -s "$qmlrt" "$tmp/bin/pinentry-qt"
+ln -s "$qmlrt" "$tmp/bin/plainwin"
+pids=()
+cleanup() {
+    for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
+    pkill -f "kykod --socket $XDG_RUNTIME_DIR" 2>/dev/null
+    [ -n "${KYKO_KEEP:-}" ] && cp "$tmp"/*.log "$KYKO_KEEP"/ 2>/dev/null
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+fail=0
+bad() { echo "FAIL: $*"; fail=1; }
+ok() { echo "ok: $*"; }
+wait_for() { for _ in $(seq 40); do eval "$1" && return 0; sleep 0.25; done; return 1; }
+
+cat > "$tmp/hypr.lua" <<'LUA'
+hl.monitor({ output = "", mode = "1280x720", position = "auto", scale = 1 })
+hl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true } })
+LUA
+LIBSEAT_BACKEND=seatd Hyprland -c "$tmp/hypr.lua" >"$tmp/comp.log" 2>&1 & pids+=($!)
+wait_for '[ -n "$(ls "$XDG_RUNTIME_DIR/hypr" 2>/dev/null)" ]' || { cat "$tmp/comp.log"; exit 1; }
+export HYPRLAND_INSTANCE_SIGNATURE=$(ls "$XDG_RUNTIME_DIR/hypr" | head -1)
+wait_for '[ -S "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock" ]'
+wait_for 'ls "$XDG_RUNTIME_DIR" | grep -qE "^wayland-[0-9]+$"'
+hyprctl monitors -j | jq -e '.[0]' >/dev/null || hyprctl output create headless >/dev/null
+hyprctl version | head -n1
+focused_app() { hyprctl activewindow -j | jq -r '.class // empty'; }
+export WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | head -1)
+
+# One virtual keyboard for the whole run, so adding a keyboard device never moves the focus.
+mkfifo "$tmp/keys"
+uqinput 1280 720 <"$tmp/keys" >"$tmp/uqinput.log" 2>&1 & pids+=($!)
+exec 9>"$tmp/keys"
+wait_for 'grep -q ready "$tmp/uqinput.log"' || { echo "uqinput did not start"; cat "$tmp/uqinput.log"; exit 1; }
+keys() { printf '%s\n' "$@" >&9; }
+visible() { busctl --user get-property org.kyko.Terminal1 /org/kyko/Terminal1 org.kyko.Terminal1 Visible 2>/dev/null | awk '{print $2}'; }
+# Types a command into whatever has the keyboard; true when kyko's shell ran it.
+kyko_has_keys() {
+    rm -f "$tmp/$1"
+    keys "type touch $tmp/$1" "key Return" "sleep 300"
+    wait_for '[ -e "$tmp/$1" ]'
+}
+show() {
+    "$bin" show
+    wait_for '[ "$(visible)" = true ]' || bad "kyko show did not show it"
+    sleep 1.5
+}
+# prompt NAME FIXTURE [ARG]: starts a stand-in prompt and waits for it to take the keyboard.
+prompt() {
+    : >"$tmp/prompt.log"
+    QT_WAYLAND_SHELL_INTEGRATION=$([ "$2" = prompt-layer.qml ] && echo layer-shell || echo xdg-shell) \
+        "$tmp/bin/$1" "$src/tests/fixtures/$2" ${3:+-- "$3"} >"$tmp/prompt.log" 2>&1 & pr=$!
+    pids+=($pr)
+    sleep 2
+}
+prompt_got() { keys "type $1" "key Return" "sleep 300"; wait_for 'grep -q "PROMPT-GOT:$1" "$tmp/prompt.log"'; }
+
+"$bin" dropdown >"$tmp/dd.log" 2>&1 & pids+=($!)
+wait_for '[ -n "$(visible)" ]' || { echo "the drop-down never took its bus name"; cat "$tmp/dd.log"; exit 1; }
+show
+kyko_has_keys start && ok "kyko has the keyboard once shown" || bad "typing did not reach kyko's shell"
+
+check_prompt() { # NAME FIXTURE [ARG]
+    prompt "$@"
+    [ "$(visible)" = true ] && ok "$1 $2: kyko stayed open" || bad "$1 $2: kyko hid when the prompt opened"
+    prompt_got secret1 && ok "$1 $2: the prompt has the keyboard" || bad "$1 $2: typing did not reach the prompt"
+    [ -e "$tmp/secret1" ] && bad "$1 $2: kyko's shell got the password"
+    kill "$pr"; wait "$pr" 2>/dev/null || true
+    sleep 1
+    [ "$(visible)" = true ] || bad "$1 $2: kyko hid when the prompt closed"
+    kyko_has_keys "after-$1" && ok "$1 $2: kyko has the keyboard again" || bad "$1 $2: kyko did not get the keyboard back (focus: $(focused_app))"
+}
+check_prompt pinentry-qt prompt-window.qml
+check_prompt plainwin prompt-layer.qml uq-polkit
+
+# Any other window still hides it.
+prompt plainwin prompt-window.qml
+wait_for '[ "$(visible)" = false ]' && ok "another window hides kyko" || bad "kyko stayed open for an ordinary window (focus: $(focused_app))"
+kill "$pr" 2>/dev/null
+
+[ $fail = 0 ] || { echo "--- dd.log"; tail -n 20 "$tmp/dd.log"; echo "--- compositor"; tail -n 20 "$tmp/comp.log"; }
+[ $fail = 0 ] && echo "prompt-live ok"
+exit $fail

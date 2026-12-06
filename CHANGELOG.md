@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The drop-down stays open when a password prompt takes the keyboard (uQ's polkit dialog for run0, pkexec or systemctl, pinentry for git and gpg, ssh askpass, the keyring), so the command's progress is still in sight, and it takes the keyboard back once the prompt closes. Any other window still hides it.
+- The drop-down no longer claims the keyboard back each time it loses it while open (a pinned drop-down could not hand the keyboard to another window).
+
 ## [1.4.3] - 2026-12-05
 
 ### Added

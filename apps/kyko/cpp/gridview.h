@@ -24,6 +24,8 @@ public:
     Q_INVOKABLE int setting(const QString& name) const;
     // The window's visibility, for the bus's Visible property.
     Q_INVOKABLE void setVisible(bool visible) const;
+    // A password prompt (polkit, pinentry, askpass, keyring) has the keyboard.
+    Q_INVOKABLE bool promptOpen() const;
     // Where `window` takes the pointer: clicks outside the rectangle reach what is beneath. An
     // empty rectangle takes them everywhere.
     Q_INVOKABLE void setInputRegion(QObject* window, int x, int y, int w, int h) const;
