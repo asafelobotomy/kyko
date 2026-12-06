@@ -176,6 +176,11 @@ void Controller::search(int op, const QString& text) const {
 }
 QString Controller::prefsPages() const { return str(kyko_prefs_pages()); }
 QString Controller::prefsValues() const { return str(kyko_prefs_values()); }
+QString Controller::promptPreview() const { return str(kyko_prompt_preview()); }
+QString Controller::importTheme(const QString& path) const {
+    const QByteArray p = path.toUtf8();
+    return str(kyko_import_theme(rust::Str(p.data(), p.size())));
+}
 QString Controller::prefsSet(const QString& key, const QString& json) const {
     const std::string k = key.toStdString(), j = json.toStdString();
     return str(kyko_prefs_set(rust::Str(k.data(), k.size()), rust::Str(j.data(), j.size())));
@@ -194,6 +199,7 @@ int Controller::shotDelay() const {
     return ms > 0 ? ms : 1500;
 }
 QString Controller::fixedTitle() const { return str(kyko_fixed_title()); }
+QString Controller::backgroundImage() const { return str(kyko_background_image()); }
 void Controller::action(const QString& name) const {
     const std::string n = name.toStdString();
     kyko_action(rust::Str(n.data(), n.size()));

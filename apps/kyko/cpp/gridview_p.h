@@ -51,14 +51,17 @@ public:
 
 const QSGGeometry::AttributeSet& glyphAttributes();
 
-inline void quad(QSGGeometry::ColoredPoint2D*& p, float x0, float y0, float x1, float y1, quint32 c) {
-    const uchar r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
-    p[0].set(x0, y0, r, g, b, 255);
-    p[1].set(x1, y0, r, g, b, 255);
-    p[2].set(x0, y1, r, g, b, 255);
-    p[3].set(x1, y0, r, g, b, 255);
-    p[4].set(x1, y1, r, g, b, 255);
-    p[5].set(x0, y1, r, g, b, 255);
+// A quad in colour `c` at opacity `a` (premultiplied, as the vertex colour material expects).
+inline void quad(QSGGeometry::ColoredPoint2D*& p, float x0, float y0, float x1, float y1, quint32 c,
+                 uchar a = 255) {
+    const uchar r = uchar(((c >> 16) & 0xff) * a / 255), g = uchar(((c >> 8) & 0xff) * a / 255),
+                b = uchar((c & 0xff) * a / 255);
+    p[0].set(x0, y0, r, g, b, a);
+    p[1].set(x1, y0, r, g, b, a);
+    p[2].set(x0, y1, r, g, b, a);
+    p[3].set(x1, y0, r, g, b, a);
+    p[4].set(x1, y1, r, g, b, a);
+    p[5].set(x0, y1, r, g, b, a);
     p += 6;
 }
 
@@ -69,8 +72,12 @@ QSGGeometryNode* makeBgNode();
 // The gutter: a thin bar at the left edge of the rows that belong to a command the shell marked,
 // green when it succeeded, red when it failed, yellow while it runs.
 constexpr float GUTTER_W = 3.0f;
+// Under the text, after the default background: a red shade over the rows of failed commands
+// (`tint` its opacity, 0 off) and the cursor trail (`terminal.cursor_trail`).
+constexpr int TRAIL_STEPS = 8;
 void fillBg(QSGGeometryNode* node, const FfiCell* cells, const uint8_t* gutter, int cols, int rows, qreal cw,
-            qreal ch, qreal w, qreal h, int curX, int curY, quint32 curColor, uchar alpha);
+            qreal ch, qreal w, qreal h, int curX, int curY, quint32 curColor, uchar alpha, uchar tint,
+            const Trail& trail);
 
 // Box drawing, blocks and Powerline separators, drawn rather than taken from the font (boxdraw.cpp).
 bool drawnShape(quint32 ch);

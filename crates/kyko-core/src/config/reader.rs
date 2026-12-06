@@ -17,7 +17,7 @@ pub(crate) fn line_col(text: &str, at: usize) -> (usize, usize) {
 }
 
 pub(crate) const SECTIONS: &[&str] = &[
-    "hotkey", "window", "theme", "terminal", "sessions", "keys", "advanced",
+    "hotkey", "window", "theme", "terminal", "sessions", "keys", "advanced", "prompt",
 ];
 
 #[derive(Default)]

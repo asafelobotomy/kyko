@@ -138,3 +138,87 @@ pub fn open() {
         });
     }
 }
+
+/// The Prompt page's picture: kyko's prompt as `[prompt]` in the file draws it, after a
+/// command that worked and after one that failed, as rich text in the theme's colours.
+pub(crate) fn kyko_prompt_preview() -> String {
+    let l = crate::bridge::look();
+    kyko_prompt::html::preview(&kyko_prompt::load_config(), &l.colors.ansi, l.colors.fg, 64)
+}
+
+/// Reads the theme file at `path` (kitty, Ghostty, Alacritty, Windows Terminal, iTerm2, base16
+/// or Xresources) and makes it kyko's custom theme. Gives `""` when it worked, else why not.
+pub fn import_theme(path: &str) -> String {
+    use kyko_core::theme::import;
+    let path = path.strip_prefix("file://").unwrap_or(path);
+    let text = match std::fs::read(path) {
+        Ok(b) if b.len() <= 1 << 20 => String::from_utf8_lossy(&b).into_owned(),
+        Ok(_) => return "That file is too big to be a theme".into(),
+        Err(e) => return format!("cannot read {path}: {e}"),
+    };
+    let Some(t) = import::import(path, &text) else {
+        return "No theme found in that file: kitty, Ghostty, Alacritty, Windows Terminal, \
+                iTerm2, base16 and Xresources themes are read"
+            .into();
+    };
+    let base = import::base_for(t.background.unwrap_or(0));
+    edit(|text| import::apply(text, &t, base))
+}
+
+/// `kyko theme import FILE`: shows the colours the file gives, and with `yes` (or a "y" typed)
+/// makes them kyko's theme.
+pub fn cli_import_theme(path: &std::path::Path, yes: bool) -> std::process::ExitCode {
+    use kyko_core::theme::import;
+    use std::io::Write;
+    let shown = path.to_string_lossy();
+    let Some(t) = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| import::import(&shown, &text))
+    else {
+        eprintln!("kyko: no theme found in {shown}");
+        return std::process::ExitCode::from(1);
+    };
+    let swatch = |c: Option<u32>| match c {
+        Some(c) => format!(
+            "\x1b[48;2;{};{};{}m    \x1b[0m",
+            c >> 16,
+            c >> 8 & 0xff,
+            c & 0xff
+        ),
+        None => "    ".into(),
+    };
+    let (fg, bg) = (t.foreground.unwrap_or(0xffffff), t.background.unwrap_or(0));
+    println!("{shown} ({} theme)\n", t.format);
+    println!(
+        "  \x1b[48;2;{};{};{}m\x1b[38;2;{};{};{}m  The quick brown fox jumps over the lazy dog  \x1b[0m",
+        bg >> 16,
+        bg >> 8 & 0xff,
+        bg & 0xff,
+        fg >> 16,
+        fg >> 8 & 0xff,
+        fg & 0xff
+    );
+    for row in [0..8, 8..16] {
+        let cells: String = row.map(|i| swatch(t.ansi[i].or(t.ansi[i % 8]))).collect();
+        println!("  {cells}");
+    }
+    if !yes {
+        print!("\nUse it as kyko's theme? (y/n) ");
+        let _ = std::io::stdout().flush();
+        let mut answer = String::new();
+        let _ = std::io::stdin().read_line(&mut answer);
+        if !answer.trim().eq_ignore_ascii_case("y") {
+            println!("Nothing was changed.");
+            return std::process::ExitCode::SUCCESS;
+        }
+    }
+    let base = import::base_for(bg);
+    let err = edit(|text| import::apply(text, &t, base));
+    if err.is_empty() {
+        println!("Done: kyko's colours are now this theme (Preferences › Appearance › Custom).");
+        std::process::ExitCode::SUCCESS
+    } else {
+        eprintln!("kyko: {err}");
+        std::process::ExitCode::from(1)
+    }
+}

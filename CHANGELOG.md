@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A completion menu at the prompt (Ctrl+Space, `keys.complete_menu`): everything the word being typed could be, each with what it is (fish's descriptions), under the cursor. Up and Down pick, Enter or Tab types it, Escape closes; one answer is typed at once. When nothing starts with the word, the entries holding its letters in order are listed best first, so `git chek` still finds `checkout`.
 
+- A prompt designer, like fish's Tide but for bash, zsh and fish alike (`[prompt]` in the config): three styles (lean, classic, rainbow), items on the left and right (folder, git, Python, Node, Rust, the last command's time, jobs, clock, user and host), one or two lines, a frame, a blank line before it, few or many icons, and the separator shape. Preferences has a Prompt page with a live preview, and `kyko-prompt configure` asks one question at a time, showing each choice as it would look. `use = "always"` puts kyko's prompt in place of your own; `auto` (the default) only where your shell files set none.
+- Theme import: `kyko theme import FILE` (or Import a theme file… on Preferences › Appearance) reads kitty, Ghostty, Alacritty (TOML), Windows Terminal, iTerm2 (`.itermcolors`), base16 (YAML) and Xresources colour files, shows the colours, and makes them kyko's custom theme.
+- A background picture (`window.background_image`, with `window.background_image_pct` for how strongly it shows), filling the window behind the text.
+- Failed commands are shaded: a faint red background behind a command that failed and its output (`terminal.failed_tint`, on by default).
+- A cursor trail (`terminal.cursor_trail`, off by default): a short fading streak where the cursor jumps from.
+
 ### Changed
 
 - History suggestions prefer the newest matching command run in the tab's current folder, and a command that failed is no longer suggested (one that worked before stays).
