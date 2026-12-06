@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
 ### Added
 
 - Suggestions as you type complete the word being typed when no earlier command matches: files and folders (from the tab's folder, `~/` too), the programs on `PATH`, and with fish installed every subcommand and flag fish knows, in bash and zsh as well as fish. Only what every match shares is drawn, and names are escaped the way the shell reads them back. Looked up in the background, so typing never waits.
@@ -17,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - History suggestions prefer the newest matching command run in the tab's current folder, and a command that failed is no longer suggested (one that worked before stays).
+
+### Fixed
+
+- The first F12 after login shows the drop-down. When F12 started it, the Toggle arrived before the window existed and was lost, so the first press opened nothing and only the second one worked. Commands that come in that early are now kept and run once the window is ready.
 
 ## [1.4.3] - 2026-12-05
 
