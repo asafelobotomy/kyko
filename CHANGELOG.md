@@ -7,15 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.6.1] - 2026-12-06
-
-### Fixed
-
-- The drop-down stays open when a password prompt takes the keyboard (uQ's polkit dialog for run0, pkexec or systemctl, pinentry for git and gpg, ssh askpass, the keyring), so the command's progress is still in sight, and it takes the keyboard back once the prompt closes. Any other window still hides it.
-- The drop-down no longer claims the keyboard back each time it loses it while open (a pinned drop-down could not hand the keyboard to another window).
-- On Hyprland, a password window (pinentry, the keyring) that opens while the drop-down is shown gets the keyboard, so the password can be typed straight away.
-
-## [1.6.0] - 2026-12-06
+## [1.7.0] - 2026-12-06
 
 ### Added
 
@@ -29,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   widgets, commands that change the folder) is listed as left out, with the catalog's suggestion
   for that shell. Plugins are shallow git clones under `~/.local/share/kyko/plugins`; the list is
   `~/.config/kyko/plugins.toml`. Nothing touches your dotfiles.
+
+## [1.6.1] - 2026-12-06
+
+### Fixed
+
+- The drop-down stays open when a password prompt takes the keyboard (uQ's polkit dialog for run0, pkexec or systemctl, pinentry for git and gpg, ssh askpass, the keyring), so the command's progress is still in sight, and it takes the keyboard back once the prompt closes. Any other window still hides it.
+- The drop-down no longer claims the keyboard back each time it loses it while open (a pinned drop-down could not hand the keyboard to another window).
+- On Hyprland, a password window (pinentry, the keyring) that opens while the drop-down is shown gets the keyboard, so the password can be typed straight away.
+
+## [1.6.0] - 2026-12-06
+
+### Added
+
 - A prompt designer, like fish's Tide but for bash, zsh and fish alike (`[prompt]` in the config): three styles (lean, classic, rainbow), items on the left and right (folder, git, Python, Node, Rust, the last command's time, jobs, clock, user and host), one or two lines, a frame, a blank line before it, few or many icons, and the separator shape. Preferences has a Prompt page with a live preview, and `kyko-prompt configure` asks one question at a time, showing each choice as it would look. `use = "always"` puts kyko's prompt in place of your own; `auto` (the default) only where your shell files set none.
 - Theme import: `kyko theme import FILE` (or Import a theme file… on Preferences › Appearance) reads kitty, Ghostty, Alacritty (TOML), Windows Terminal, iTerm2 (`.itermcolors`), base16 (YAML) and Xresources colour files, shows the colours, and makes them kyko's custom theme.
 - A background picture (`window.background_image`, with `window.background_image_pct` for how strongly it shows), filling the window behind the text.
