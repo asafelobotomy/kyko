@@ -40,6 +40,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6.0" date="2026-12-06">
+      <description><p>A prompt designer for bash, zsh and fish with a live preview and a guided setup, theme import from kitty, Ghostty, Alacritty, Windows Terminal, iTerm2, base16 and Xresources, a background picture, a red shade behind failed commands, and an optional cursor trail.</p></description>
+    </release>
     <release version="1.5.0" date="2026-12-06">
       <description><p>Suggestions as you type complete files, programs and subcommands, the command line is coloured as you type, Ctrl+Space opens a completion menu, and the first F12 after login shows the drop-down.</p></description>
     </release>
