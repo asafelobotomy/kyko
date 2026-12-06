@@ -9,6 +9,10 @@ unset KYKO_SHELL_INTEGRATION_LOADED
 [ -n "$__kyko_loaded" ] && return 0
 __kyko_loaded=1
 
+# The plugins chosen in Preferences › Plugins (`kyko plugins`): before kyko decides on its
+# prompt, so a prompt plugin (Starship) wins.
+[ -n "$KYKO_PLUGINS" ] && [ -r "$KYKO_PLUGINS/load.bash" ] && . "$KYKO_PLUGINS/load.bash"
+
 # kyko draws the prompt when nothing set one of the user's own, or always when [prompt] use
 # says so (starship keeps its own either way).
 __kyko_draw=

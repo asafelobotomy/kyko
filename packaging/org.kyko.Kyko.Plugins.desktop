@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=kyko Plugins
+Comment=Choose shell plugins from oh-my-zsh, zsh, Fisher and bash-it for every kyko tab
+Exec=kyko preferences --page plugins
+Icon=org.kyko.Kyko
+Terminal=false
+NoDisplay=true
+StartupWMClass=org.kyko.Kyko.Preferences

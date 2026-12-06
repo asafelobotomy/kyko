@@ -108,3 +108,10 @@ severity = "warn"
 title = "kykod hit a system error"
 means = "kykod couldn't accept a connection, wait for its shells or clean up its socket. Your shells keep running."
 fix = "If kyko windows can't attach, restart kykod with `systemctl --user restart kykod` (this ends your shells)."
+
+[[code]]
+id = "KYKO-016"
+severity = "warn"
+title = "kyko couldn't load your shell plugins"
+means = "kyko couldn't read plugins.toml or write the files that load your plugins, so new tabs start without some or all of them."
+fix = "Open Preferences › Plugins to see the problem, or run kyko plugins list. Check that ~/.local/share/kyko/plugins can be written."

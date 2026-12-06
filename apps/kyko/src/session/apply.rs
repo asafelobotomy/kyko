@@ -36,6 +36,24 @@ pub(crate) fn integration_dir() -> Option<PathBuf> {
     .clone()
 }
 
+/// kyko's plugins folder, for `KYKO_PLUGINS`. The loaders are written again once per start, so
+/// a new kyko's loaders replace an older one's.
+pub(crate) fn plugins_dir() -> Option<PathBuf> {
+    static DIR: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let store = kyko_core::plugins::store::Store::from_env()?;
+        if let Err(e) = store.list().and_then(|l| store.write(&l)) {
+            kyko_diag::problem(
+                "kyko",
+                kyko_diag::Level::WARN,
+                &format!("[KYKO-016] shell plugins: {e}"),
+            );
+        }
+        Some(store.data)
+    })
+    .clone()
+}
+
 /// Carries out what the session asked for. True when it asked to hide the window.
 pub(crate) fn apply(
     effects: Vec<Effect>,
@@ -94,8 +112,12 @@ pub(crate) fn apply(
                         }
                     }
                     // The flags go first: `bash --rcfile f`, `fish --init-command c`.
+                    let integrated = !plan.args.is_empty() || !plan.env.is_empty();
                     args.splice(0..0, plan.args);
                     env.extend(plan.env);
+                    if integrated && let Some(p) = plugins_dir() {
+                        env.push(("KYKO_PLUGINS".into(), p.to_string_lossy().into_owned()));
+                    }
                 }
                 link.spawn(SpawnSpec {
                     pane,

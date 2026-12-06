@@ -11,8 +11,8 @@ import org.kyko.app
 Window {
     id: root
     visible: true
-    width: 760
-    height: 520
+    width: 820
+    height: 600
     minimumWidth: 560
     minimumHeight: 380
     title: "kyko Preferences"
@@ -42,13 +42,16 @@ Window {
     palette.alternateBase: Qt.lighter(bg, 1.15)
     palette.placeholderText: Qt.rgba(fg.r, fg.g, fg.b, 0.6)
 
-    property var pages: JSON.parse(ctl.prefsPages())
-    property int page: 0
+    // The settings pages, then Plugins (its own view, not a list of settings).
+    property var pages: JSON.parse(ctl.prefsPages()).concat([{ id: "plugins", title: "Plugins", items: [] }])
+    property int page: Math.max(0, pages.findIndex(p => p.id === ctl.prefsPage()))
+    readonly property bool onPlugins: pages[page].id === "plugins"
     property var vals: ({})
     property string fileError: ""
     property string status: ""
 
     Controller { id: ctl }
+    readonly property var controller: ctl
 
     FileDialog {
         id: themeFile
@@ -130,6 +133,18 @@ Window {
                 }
             }
 
+            PluginsPage {
+                visible: root.onPlugins
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                ctl: root.controller
+                fg: root.fg
+                dim: root.dim
+                accent: root.accent
+                bg: root.bg
+                radiusBase: root.radius
+            }
+
             // The Prompt page: how the prompt looks with what is set below, redrawn on each change.
             Rectangle {
                 visible: root.pages[root.page].id === "prompt"
@@ -152,6 +167,7 @@ Window {
             }
 
             Flickable {
+                visible: !root.onPlugins
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentHeight: items.implicitHeight
@@ -168,8 +184,9 @@ Window {
                             readonly property string key: modelData.key
                             readonly property var current: root.vals[key]
                             Layout.fillWidth: true
-                            // A fixed row height keeps the rows where the test clicks, whatever the font.
-                            Layout.preferredHeight: 40
+                            // A fixed row height keeps the rows where the test clicks, whatever the font;
+                            // a help text that wraps past two lines makes its row taller.
+                            Layout.preferredHeight: Math.max(40, implicitHeight)
                             spacing: 16
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -223,6 +240,7 @@ Window {
                     onClicked: themeFile.open()
                 }
                 Button {
+                    visible: !root.onPlugins
                     text: "Reset this page"
                     onClicked: {
                         root.status = ctl.prefsReset(root.pages[root.page].id)

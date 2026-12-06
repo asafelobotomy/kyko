@@ -10,6 +10,7 @@ mod bridge;
 mod control;
 mod hotkey;
 mod icat;
+mod plugins;
 mod prefs;
 mod prompt;
 mod remote;
@@ -71,7 +72,16 @@ enum Sub {
         working_directory: Option<PathBuf>,
     },
     /// Open the Preferences window
-    Preferences,
+    Preferences {
+        /// Open it on this page: window, terminal, plugins…
+        #[arg(long, value_name = "PAGE")]
+        page: Option<String>,
+    },
+    /// Add, remove and list shell plugins from any shell (`kyko plugins help`)
+    Plugins {
+        #[arg(num_args = 0.., trailing_var_arg = true, allow_hyphen_values = true, value_name = "ARGS")]
+        args: Vec<String>,
+    },
     /// Read or change the drop-down's settings as JSON (for uQ Settings' kyko page)
     #[command(subcommand)]
     Config(ConfigCmd),
@@ -167,30 +177,6 @@ fn control(command: control::Command) -> ExitCode {
     }
 }
 
-/// The Preferences window: no sessions, no `kykod`; it only edits `config.toml`.
-fn preferences_window() -> ExitCode {
-    let launch = session::Launch {
-        shell: login_shell(),
-        args: Vec::new(),
-        cwd: String::new(),
-        login_shell: login_shell(),
-        persistent: false,
-        startup: Vec::new(),
-    };
-    bridge::configure(PathBuf::new(), launch, appearance::load(), String::new());
-    let mut app = QGuiApplication::new();
-    bridge::app_set_id("org.kyko.Kyko.Preferences");
-    // Scrolling the window never changes the settings the pointer passes over.
-    bridge::uqwheel_guard_quick();
-    bridge::grid_register();
-    let mut engine = QQmlApplicationEngine::new();
-    if let Some(e) = engine.as_mut() {
-        e.load(&QUrl::from("qrc:/qt/qml/org/kyko/app/qml/Preferences.qml"));
-    }
-    let code = app.as_mut().map_or(1, |a| a.exec());
-    ExitCode::from(u8::try_from(code & 0xff).unwrap_or(1))
-}
-
 fn main() -> ExitCode {
     kyko_diag::start("kyko");
     let cli = Cli::parse();
@@ -244,8 +230,15 @@ fn main() -> ExitCode {
         }
         _ => {}
     }
-    if matches!(cli.command, Some(Sub::Preferences)) {
-        return preferences_window();
+    if let Some(Sub::Plugins { args }) = &cli.command {
+        let (code, out) = kyko_core::plugins::cli::run(args, &login_shell());
+        if !out.is_empty() {
+            println!("{}", out.trim_end());
+        }
+        return ExitCode::from(code);
+    }
+    if let Some(Sub::Preferences { page }) = &cli.command {
+        return prefs::window(page.clone().unwrap_or_default(), login_shell());
     }
     if let Some(spec) = &cli.listen_on
         && let Err(e) = remote::set_listen_on(spec)

@@ -28,6 +28,10 @@ The package installs a desktop entry and icon, so kyko shows up as a terminal em
   desktop notification when a long command finishes while you look elsewhere. Where your own
   shell files set none, bash and zsh also get saved history, a completion menu, history search
   on Up and Down and package hints for missing commands (Shell extras in Preferences).
+- **Plugins from any shell:** pick favourites from oh-my-zsh, zsh, Fisher, bash-it or any git
+  repository in Preferences › Plugins (or `kyko plugins add omz:git`). They load in every tab:
+  as written in their own shell, and carried over to your others (aliases, settings, and
+  commands that run in the plugin's own shell), so oh-my-zsh's git aliases work in bash and fish.
 - **Copy and paste:** a right-click menu and tab-bar buttons with icons for Cut, Copy, Paste,
   Copy all and Export; Ctrl+C copies while text is selected and Ctrl+V pastes (Ctrl+Shift+C/V
   and Shift+Insert always work); copy on select if you like.

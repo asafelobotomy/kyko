@@ -32,3 +32,18 @@ function problemOf(result) {
         return result.error || "kyko failed.";
     return "";
 }
+
+// `kyko plugins list --json`, or null when the answer is not usable.
+function pluginsOf(result) {
+    if (!result || result.code !== 0 || !result.output || !Array.isArray(result.output.plugins))
+        return null;
+    return result.output;
+}
+
+// One plugin's line: how it runs in the person's own shell.
+function pluginLine(plugin, shell) {
+    var s = plugin.shells && plugin.shells[shell || "bash"];
+    if (!plugin.enabled)
+        return "Off";
+    return s ? s.text : "";
+}

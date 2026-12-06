@@ -2,6 +2,7 @@
 //! and the text editing are in `kyko_core::prefs`; this is the file and the process.
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::process::ExitCode;
 
 use kyko_core::config::Config;
 use kyko_core::{paths, prefs};
@@ -122,6 +123,37 @@ pub fn cli_set(key: &str, value: &str) -> (bool, String) {
         json!({"ok": false, "error": err})
     };
     (ok, out.to_string())
+}
+
+/// The Preferences window: no sessions, no `kykod`; it only edits `config.toml`.
+pub fn window(page: String, shell: String) -> ExitCode {
+    crate::plugins::set_page(page);
+    use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QUrl};
+    let launch = crate::session::Launch {
+        shell: shell.clone(),
+        args: Vec::new(),
+        cwd: String::new(),
+        login_shell: shell.clone(),
+        persistent: false,
+        startup: Vec::new(),
+    };
+    crate::bridge::configure(
+        PathBuf::new(),
+        launch,
+        crate::appearance::load(),
+        String::new(),
+    );
+    let mut app = QGuiApplication::new();
+    crate::bridge::app_set_id("org.kyko.Kyko.Preferences");
+    // Scrolling the window never changes the settings the pointer passes over.
+    crate::bridge::uqwheel_guard_quick();
+    crate::bridge::grid_register();
+    let mut engine = QQmlApplicationEngine::new();
+    if let Some(e) = engine.as_mut() {
+        e.load(&QUrl::from("qrc:/qt/qml/org/kyko/app/qml/Preferences.qml"));
+    }
+    let code = app.as_mut().map_or(1, |a| a.exec());
+    ExitCode::from(u8::try_from(code & 0xff).unwrap_or(1))
 }
 
 /// Opens the Preferences window as its own process.

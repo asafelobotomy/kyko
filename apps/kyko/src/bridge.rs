@@ -30,6 +30,11 @@ use links::*;
 use menu::*;
 use overlays::*;
 use screen::*;
+// The Plugins page (and the page Preferences opens on).
+use crate::plugins::{
+    page as kyko_prefs_page, poll as kyko_plugins_poll, start as kyko_plugins_start,
+    state as kyko_plugins_state,
+};
 
 #[cxx::bridge]
 pub mod ffi {
@@ -136,6 +141,10 @@ pub mod ffi {
         fn kyko_prefs_set(key: &str, json: &str) -> String;
         fn kyko_prefs_reset(page: &str) -> String;
         fn kyko_prefs_key(key: u32, mods: u32, text: &str) -> String;
+        fn kyko_prefs_page() -> String;
+        fn kyko_plugins_state() -> String;
+        fn kyko_plugins_start(args: &str) -> String;
+        fn kyko_plugins_poll() -> String;
         fn kyko_set_visible(visible: bool);
         fn kyko_prompt_open() -> bool;
         fn kyko_palette_bg() -> u32;
