@@ -6,9 +6,14 @@
 //!
 //! The compositor is asked over its own socket: Hyprland for its layers and active window, sway
 //! for its focused window. Elsewhere, or when the socket does not answer, the answer is no.
-use std::io::{Read, Write};
+//!
+//! A prompt that is a window (pinentry, gcr-prompter) does not take the keyboard from the
+//! drop-down by itself on Hyprland, so it would wait unseen for a password nobody can type. On
+//! Hyprland kyko watches for such windows opening while the drop-down is shown and focuses them.
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde_json::Value;
@@ -24,6 +29,64 @@ const PROMPT_WORDS: &[&str] = &[
     "soteria",
     "kdesu",
 ];
+
+/// Whether the drop-down is on screen (the bus's Visible property).
+static SHOWN: AtomicBool = AtomicBool::new(false);
+
+pub fn set_shown(shown: bool) {
+    SHOWN.store(shown, Ordering::Relaxed);
+}
+
+/// On Hyprland: focuses each prompt window that opens while the drop-down is shown.
+pub fn watch_windows() {
+    let env = |k: &str| std::env::var(k).ok();
+    let Some((control, events)) = kyko_hotkey::hyprland_sockets(&env) else {
+        return;
+    };
+    let _ = std::thread::Builder::new()
+        .name("kyko-prompt".into())
+        .spawn(move || {
+            loop {
+                if let Ok(s) = UnixStream::connect(&events) {
+                    for line in BufReader::new(s).lines().map_while(Result::ok) {
+                        if let Some(addr) = opened_prompt(&line)
+                            && SHOWN.load(Ordering::Relaxed)
+                        {
+                            focus_window(&control, &addr);
+                        }
+                    }
+                }
+                std::thread::sleep(Duration::from_secs(2));
+            }
+        });
+}
+
+/// `openwindow>>ADDRESS,WORKSPACE,CLASS,TITLE`: the window's address when its class is a prompt's.
+pub fn opened_prompt(event: &str) -> Option<String> {
+    let rest = event.strip_prefix("openwindow>>")?;
+    let mut parts = rest.splitn(4, ',');
+    let addr = parts.next()?;
+    let _workspace = parts.next()?;
+    let class = parts.next()?;
+    is_prompt(class).then(|| format!("0x{}", addr.trim_start_matches("0x")))
+}
+
+/// Focuses a window: Lua dispatch on Hyprland 0.57 and later, `focuswindow` before.
+fn focus_window(control: &Path, addr: &str) {
+    let send = |req: &str| -> Option<String> {
+        let mut s = UnixStream::connect(control).ok()?;
+        s.set_read_timeout(Some(Duration::from_millis(500))).ok()?;
+        s.write_all(req.as_bytes()).ok()?;
+        let mut out = String::new();
+        s.read_to_string(&mut out).ok()?;
+        Some(out)
+    };
+    let lua = format!("dispatch hl.dsp.focus({{ window = \"address:{addr}\" }})");
+    if send(&lua).is_some_and(|r| r.trim() == "ok") {
+        return;
+    }
+    let _ = send(&format!("dispatch focuswindow address:{addr}"));
+}
 
 /// True when `name` (an app id, window class or layer namespace) belongs to a password prompt.
 pub fn is_prompt(name: &str) -> bool {
@@ -148,6 +211,17 @@ mod tests {
         ] {
             assert!(!is_prompt(n), "{n}");
         }
+    }
+
+    #[test]
+    fn prompt_windows_opening() {
+        assert_eq!(
+            opened_prompt("openwindow>>5d1a2b,1,org.gnupg.pinentry-qt,pinentry-qt").as_deref(),
+            Some("0x5d1a2b")
+        );
+        assert_eq!(opened_prompt("openwindow>>5d1a2b,1,firefox,a, b"), None);
+        assert_eq!(opened_prompt("closewindow>>5d1a2b"), None);
+        assert_eq!(opened_prompt("openwindow>>5d1a2b"), None);
     }
 
     #[test]

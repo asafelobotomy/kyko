@@ -12,7 +12,6 @@ Window {
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.scope: Qt.application.arguments.length > 0 ? Qt.application.arguments[Qt.application.arguments.length - 1] : "uq-polkit"
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
-    LayerShell.Window.anchors: 0
 
     TextInput {
         anchors.fill: parent

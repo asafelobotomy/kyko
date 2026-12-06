@@ -226,6 +226,7 @@ pub fn serve_bus() -> Result<(), String> {
 }
 
 fn kyko_set_visible(visible: bool) {
+    crate::prompt::set_shown(visible);
     if let Some(s) = SERVICE.get() {
         s.set_visible(visible);
     }
