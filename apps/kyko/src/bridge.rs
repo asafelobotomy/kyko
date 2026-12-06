@@ -257,6 +257,8 @@ fn kyko_setting(name: &str) -> i32 {
         "motion_slow" => n(l.motion.2),
         "above_fullscreen" => b(l.above_fullscreen),
         "hide_on_focus_loss" => b(l.hide_on_focus_loss),
+        // Focus changes to stderr, for scripts/prompt-live.sh.
+        "debug_focus" => b(std::env::var_os("KYKO_DEBUG_FOCUS").is_some()),
         "animations" => b(l.animations),
         "tabs_bottom" => b(l.tabs_bottom),
         "ligatures" => b(l.ligatures),

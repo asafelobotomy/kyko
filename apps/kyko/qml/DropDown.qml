@@ -39,6 +39,10 @@ Window {
     // `window.opacity_pct`: below 1 the desktop, and its blur, shows through the panel.
     property real opacityF: 1
 
+    // KYKO_DEBUG_FOCUS: focus changes on stderr (scripts/prompt-live.sh).
+    readonly property bool debugFocus: ctl.setting("debug_focus") === 1
+    function note(what) { if (debugFocus) console.log("kyko-focus: " + what) }
+
     function hex(v) { return "#" + ("000000" + v.toString(16)).slice(-6) }
 
     function load() {
@@ -170,11 +174,14 @@ Window {
     }
 
     onActiveChanged: {
+        note("active=" + active + " shown=" + shown + " hadFocus=" + hadFocus + " waitingPrompt=" + waitingPrompt)
         if (active) {
             hadFocus = true
             waitingPrompt = false
         } else if (shown && hadFocus) {
-            if (ctl.promptOpen())
+            const p = ctl.promptOpen()
+            note("lost focus, prompt=" + p)
+            if (p)
                 waitingPrompt = true
             else
                 lostFocus.restart()
@@ -189,7 +196,9 @@ Window {
         onTriggered: {
             if (!root.shown || root.active)
                 return
-            if (ctl.promptOpen())
+            const p = ctl.promptOpen()
+            root.note("focus still lost, prompt=" + p)
+            if (p)
                 root.waitingPrompt = true
             else if (!root.pinned && ctl.setting("hide_on_focus_loss") === 1)
                 root.hide()
@@ -204,6 +213,7 @@ Window {
         onTriggered: {
             if (ctl.promptOpen())
                 return
+            root.note("prompt gone, taking the keyboard back")
             root.waitingPrompt = false
             root.hadFocus = false
             root.requestActivate()
