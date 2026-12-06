@@ -227,7 +227,11 @@ impl<'a> Run<'a> {
                             {
                                 // The command itself says more than the tab's title.
                                 let head = f.command.unwrap_or_else(|| title.clone());
-                                notify(head, finished_text(f.ran, f.status));
+                                notify_with(
+                                    head,
+                                    finished_text(f.ran, f.status),
+                                    Some(finished_sound(f.status)),
+                                );
                             }
                         }
                     }

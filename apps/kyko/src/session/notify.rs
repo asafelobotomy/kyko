@@ -60,7 +60,22 @@ pub(crate) fn notify_allowed(sent: &mut std::collections::VecDeque<Instant>, now
     true
 }
 
+/// The event sound for a command that ended: a success or a failure (uQ's sound packs have both;
+/// other sound themes fall back to `complete` and `dialog-error`).
+pub(crate) fn finished_sound(status: u8) -> &'static str {
+    if status == 0 {
+        "completion-success"
+    } else {
+        "uq-command-failed"
+    }
+}
+
 pub(crate) fn notify(title: String, body: String) {
+    notify_with(title, body, None);
+}
+
+/// [`notify`], asking the notification service to play `sound` (a sound-theme name) with it.
+pub(crate) fn notify_with(title: String, body: String, sound: Option<&'static str>) {
     static SENT: std::sync::Mutex<std::collections::VecDeque<Instant>> =
         std::sync::Mutex::new(std::collections::VecDeque::new());
     if !notify_allowed(&mut SENT.lock().unwrap(), Instant::now()) {
@@ -74,8 +89,11 @@ pub(crate) fn notify(title: String, body: String) {
         };
         let result = zbus::block_on(async {
             let bus = zbus::Connection::session().await?;
-            let hints: std::collections::HashMap<&str, zbus::Variant<'_>> =
+            let mut hints: std::collections::HashMap<&str, zbus::Variant<'_>> =
                 [("desktop-entry", zbus::Variant::from("org.kyko.Kyko"))].into();
+            if let Some(name) = sound {
+                hints.insert("sound-name", zbus::Variant::from(name));
+            }
             bus.call_method(
                 Some("org.freedesktop.Notifications"),
                 "/org/freedesktop/Notifications",
