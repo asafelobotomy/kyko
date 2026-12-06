@@ -136,6 +136,7 @@ kyko_has_keys start && ok "kyko has the keyboard once shown" || bad "typing did 
 
 check_prompt() { # NAME [FIXTURE ARG]
     local what="$1${2:+ $2}"
+    dumped=""
     prompt "$@"
     shot "2-$1"
     [ "$(visible)" = true ] && ok "$what: kyko stayed open" || bad "$what: kyko hid when the prompt opened"
@@ -150,10 +151,12 @@ check_prompt() { # NAME [FIXTURE ARG]
 check_prompt pinentry-qt
 check_prompt plainwin prompt-layer.qml uq-polkit
 
-# Any other window still hides it.
-prompt plainwin prompt-window.qml
-wait_for '[ "$(visible)" = false ]' && ok "another window hides kyko" || bad "kyko stayed open for an ordinary window (focus: $(focused_app))"
-kill "$pr" 2>/dev/null || true
+# Focus moved to an ordinary window (as when the user switches to it) still hides it. A new
+# window alone doesn't take the keyboard from the drop-down on Hyprland, so it is focused here.
+dumped=""
+desk=$(hyprctl clients -j | jq -r '.[] | select(.title == "Password") | .address' | head -n1)
+hyprctl dispatch "hl.dsp.focus({ window = \"address:$desk\" })" >/dev/null
+wait_for '[ "$(visible)" = false ]' && ok "focus on another window hides kyko" || bad "kyko stayed open when another window took the keyboard (focus: $(focused_app))"
 
 [ $fail = 0 ] || { echo "--- compositor"; tail -n 30 "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" 2>/dev/null || tail -n 30 "$tmp/comp.log"; }
 [ $fail = 0 ] && echo "prompt-live ok"
