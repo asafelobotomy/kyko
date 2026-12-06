@@ -54,7 +54,17 @@ cleanup() {
 }
 trap cleanup EXIT
 fail=0
-bad() { echo "FAIL: $*"; fail=1; }
+bad() { echo "FAIL: $*"; fail=1; dump; }
+dumped=""
+# What the compositor and the clients saw, once, at the first failure.
+dump() {
+    [ -n "$dumped" ] && return; dumped=1
+    echo "--- layers"; hyprctl layers 2>&1 | head -n 30
+    echo "--- clients"; hyprctl clients 2>&1 | grep -E "class|title|focus" | head -n 20
+    echo "--- activewindow"; hyprctl activewindow 2>&1 | head -n 5
+    echo "--- devices"; hyprctl devices 2>&1 | grep -A3 -i keyboard | head -n 12
+    for f in dd uqinput prompt; do echo "--- $f.log"; tail -n 15 "$tmp/$f.log" 2>/dev/null; done
+}
 ok() { echo "ok: $*"; }
 wait_for() { for _ in $(seq 40); do eval "$1" && return 0; sleep 0.25; done; return 1; }
 
@@ -110,7 +120,7 @@ check_prompt() { # NAME FIXTURE [ARG]
     [ "$(visible)" = true ] && ok "$1 $2: kyko stayed open" || bad "$1 $2: kyko hid when the prompt opened"
     prompt_got secret1 && ok "$1 $2: the prompt has the keyboard" || bad "$1 $2: typing did not reach the prompt"
     [ -e "$tmp/secret1" ] && bad "$1 $2: kyko's shell got the password"
-    kill "$pr"; wait "$pr" 2>/dev/null || true
+    kill "$pr" 2>/dev/null || true; wait "$pr" 2>/dev/null || true
     sleep 1
     [ "$(visible)" = true ] || bad "$1 $2: kyko hid when the prompt closed"
     kyko_has_keys "after-$1" && ok "$1 $2: kyko has the keyboard again" || bad "$1 $2: kyko did not get the keyboard back (focus: $(focused_app))"
@@ -121,8 +131,8 @@ check_prompt plainwin prompt-layer.qml uq-polkit
 # Any other window still hides it.
 prompt plainwin prompt-window.qml
 wait_for '[ "$(visible)" = false ]' && ok "another window hides kyko" || bad "kyko stayed open for an ordinary window (focus: $(focused_app))"
-kill "$pr" 2>/dev/null
+kill "$pr" 2>/dev/null || true
 
-[ $fail = 0 ] || { echo "--- dd.log"; tail -n 20 "$tmp/dd.log"; echo "--- compositor"; tail -n 20 "$tmp/comp.log"; }
+[ $fail = 0 ] || { echo "--- compositor"; tail -n 30 "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" 2>/dev/null || tail -n 30 "$tmp/comp.log"; }
 [ $fail = 0 ] && echo "prompt-live ok"
 exit $fail
