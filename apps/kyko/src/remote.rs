@@ -5,6 +5,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::time::Duration;
 
 use kyko_core::remote::{Reply, Request};
@@ -107,6 +108,84 @@ pub fn call(to: &str, request: &Request) -> Result<Reply, String> {
         .read_line(&mut reply)
         .map_err(|e| format!("reading the reply: {e}"))?;
     serde_json::from_str(&reply).map_err(|e| format!("a reply kyko cannot read: {e}"))
+}
+
+/// `kyko @ ...`: one request to the window in `$KYKO_LISTEN_ON` (or `--to`).
+pub fn cli(words: &[String]) -> ExitCode {
+    use kyko_core::remote::{Match, parse_args};
+    let parsed = match parse_args(words) {
+        Ok(p) => p,
+        Err(e) => {
+            let usage = e.starts_with("usage");
+            eprintln!("{}{e}", if usage { "" } else { "kyko @: " });
+            return ExitCode::from(if usage && words.first().is_some_and(|w| w == "help") {
+                0
+            } else {
+                2
+            });
+        }
+    };
+    let Some(to) = parsed.to.clone().or_else(|| {
+        std::env::var("KYKO_LISTEN_ON")
+            .ok()
+            .filter(|s| !s.is_empty())
+    }) else {
+        eprintln!("kyko @: not inside kyko: $KYKO_LISTEN_ON is not set; give --to unix:PATH");
+        return ExitCode::from(1);
+    };
+    let mut request = parsed.request;
+    // Inside kyko and talking to its own window, "here" is the pane the command runs in.
+    let here = parsed
+        .to
+        .is_none()
+        .then(|| std::env::var("KYKO_PANE_ID").ok()?.parse::<u32>().ok())
+        .flatten();
+    if let Some(id) = here {
+        match &mut request {
+            Request::SendText { target, .. }
+            | Request::GetText { target, .. }
+            | Request::ClosePane { target }
+                if *target == Match::Here =>
+            {
+                *target = Match::Pane(id);
+            }
+            _ => {}
+        }
+    }
+    if parsed.stdin
+        && let Request::SendText { text, .. } = &mut request
+    {
+        let mut more = String::new();
+        if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut more) {
+            eprintln!("kyko @: reading standard input: {e}");
+            return ExitCode::from(1);
+        }
+        text.push_str(&more);
+    }
+    match call(&to, &request) {
+        Ok(reply) if reply.ok => {
+            match (&request, &reply.data) {
+                (Request::GetText { .. }, d) => print!("{}", d["text"].as_str().unwrap_or("")),
+                (Request::Launch { .. }, d) => println!("{}", d["pane"]),
+                (Request::Ls, d) => {
+                    println!("{}", serde_json::to_string_pretty(d).unwrap_or_default())
+                }
+                _ => {}
+            }
+            ExitCode::SUCCESS
+        }
+        Ok(reply) => {
+            eprintln!(
+                "kyko @: {}",
+                reply.error.unwrap_or_else(|| "refused".into())
+            );
+            ExitCode::from(1)
+        }
+        Err(e) => {
+            eprintln!("kyko @: {e}");
+            ExitCode::from(1)
+        }
+    }
 }
 
 #[cfg(test)]

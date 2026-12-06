@@ -74,6 +74,18 @@ pub const PAGES: &[Page] = &[
                 kind: Kind::Int(30, 100),
             },
             Item {
+                key: "window.background_image",
+                label: "Background picture",
+                help: "A picture file behind the text, such as ~/Pictures/sea.jpg; empty for none.",
+                kind: Kind::Text,
+            },
+            Item {
+                key: "window.background_image_pct",
+                label: "Picture strength (%)",
+                help: "How much of the picture shows through the background colour.",
+                kind: Kind::Int(5, 100),
+            },
+            Item {
                 key: "window.above_fullscreen",
                 label: "Show over full-screen windows",
                 help: "",
@@ -160,13 +172,25 @@ pub const PAGES: &[Page] = &[
             Item {
                 key: "terminal.suggestions",
                 label: "Suggest commands as you type",
-                help: "Shows the rest of a command you ran before in grey, or else of the file, program or option being typed; Right or End takes it, Ctrl+Right one word. Off where the shell suggests already (fish, zsh with its plugin).",
+                help: "The rest of a past command, file, program or option in grey; Right or End takes it. Off where the shell suggests already.",
                 kind: Kind::Bool,
             },
             Item {
                 key: "terminal.highlight",
                 label: "Colour the command line",
-                help: "While you type: the command green when it can run and red when nothing has that name, options and quoted text in their own colours, and files that exist underlined. Only where the shell leaves the line plain.",
+                help: "While you type: the command green if it can run, red if not, options and quotes coloured, files that exist underlined.",
+                kind: Kind::Bool,
+            },
+            Item {
+                key: "terminal.failed_tint",
+                label: "Shade failed commands",
+                help: "A faint red background behind a command that failed and its output.",
+                kind: Kind::Bool,
+            },
+            Item {
+                key: "terminal.cursor_trail",
+                label: "Cursor trail",
+                help: "A short fading streak where the cursor jumps from, so it is easy to follow.",
                 kind: Kind::Bool,
             },
             Item {
@@ -199,6 +223,7 @@ pub const PAGES: &[Page] = &[
             kind: Kind::Theme,
         }],
     },
+    prompt::PROMPT,
     keys::KEYS,
     Page {
         id: "advanced",

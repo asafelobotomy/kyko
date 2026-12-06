@@ -43,6 +43,13 @@ GridView::GridView(QQuickItem* parent) : QQuickItem(parent) {
         m_blinkOn = !m_blinkOn;
         update();
     });
+    m_trailTimer.setInterval(16);
+    QObject::connect(&m_trailTimer, &QTimer::timeout, this, [this] {
+        m_trail.left = std::max(0.0f, 1.0f - float(m_trailClock.elapsed()) / TRAIL_MS);
+        if (m_trail.left <= 0)
+            m_trailTimer.stop();
+        update();
+    });
     m_atlas = QImage(ATLAS, ATLAS, QImage::Format_ARGB32_Premultiplied);
     applyFont();
     resetAtlas();
@@ -99,7 +106,13 @@ void GridView::applyFont() {
     m_strikePos = std::round(m_ascent - fm.strikeOutPos());
     m_cursorShape = std::clamp(kyko_setting(rust::Str("cursor")), 0, 2);
     m_blink = kyko_setting(rust::Str("cursor_blink")) != 0;
-    m_bgAlpha = uchar(std::clamp(kyko_setting(rust::Str("opacity_pct")), 30, 100) * 255 / 100);
+    // Over a background picture the grid leaves its default background to the window, which
+    // draws the picture over the theme's colour.
+    m_bgAlpha = kyko_setting(rust::Str("background_image")) != 0
+                    ? 0
+                    : uchar(std::clamp(kyko_setting(rust::Str("opacity_pct")), 30, 100) * 255 / 100);
+    m_failedTint = kyko_setting(rust::Str("failed_tint")) != 0 ? 28 : 0;
+    m_trailOn = kyko_setting(rust::Str("cursor_trail")) != 0 && kyko_setting(rust::Str("animations")) != 0;
     m_blinkOn = true;
     if (m_blink && hasActiveFocus())
         m_blinkTimer.start();

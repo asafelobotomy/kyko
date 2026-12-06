@@ -41,6 +41,13 @@ QSGNode* GridView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
         delete old;
         return nullptr;
     }
+    if (m_trailOn && cx >= 0 && m_curX >= 0 && (cx != m_curX || cy != m_curY) &&
+        std::abs(cx - m_curX) + std::abs(cy - m_curY) > 1) {
+        m_trail = {float(m_curX), float(m_curY), float(cx), float(cy), 1};
+        m_trailClock.start();
+        // This runs on the render thread: the timer starts on the item's own.
+        QMetaObject::invokeMethod(this, [this] { m_trailTimer.start(); }, Qt::QueuedConnection);
+    }
     m_curX = cx;
     m_curY = cy;
     const bool focused = hasActiveFocus();
@@ -68,7 +75,7 @@ QSGNode* GridView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
     const quint32 bgColor = kyko_palette_bg();
     auto* bg = static_cast<QSGGeometryNode*>(root->firstChild());
     fillBg(bg, cells.data(), gutter.data(), cols, rows, m_cellW, m_cellH, width(), height(),
-           block ? cx : -1, cy, cursorColor, m_bgAlpha);
+           block ? cx : -1, cy, cursorColor, m_bgAlpha, m_failedTint, m_trail);
 
     QHash<quint32, QString> combining;
     for (const FfiExtra& e : extras)

@@ -6,6 +6,42 @@
 
 use std::path::Path;
 
+use kyko_core::config::PromptConfig;
+
+pub mod facts;
+pub mod html;
+mod render;
+pub mod wizard;
+pub use render::{Part, render_with};
+
+/// `[prompt]` from kyko's config; the defaults when there is none or it does not load.
+pub fn load_config() -> PromptConfig {
+    kyko_core::paths::config_path(|k| std::env::var_os(k))
+        .and_then(|p| kyko_core::config::Config::load(&p).ok())
+        .map(|l| l.config.prompt)
+        .unwrap_or_default()
+}
+
+/// Writes `cfg` into `[prompt]` of kyko's config, the rest of the file kept. Gives the path.
+pub fn save_config(cfg: &PromptConfig) -> Result<String, String> {
+    use kyko_core::prefs::{change, values_json};
+    let path = kyko_core::paths::config_path(|k| std::env::var_os(k))
+        .ok_or("no config folder ($HOME is not set)")?;
+    let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+    let c = kyko_core::config::Config {
+        prompt: cfg.clone(),
+        ..Default::default()
+    };
+    let values = values_json(&c);
+    for (key, value) in values.as_object().into_iter().flatten() {
+        if key.starts_with("prompt.") {
+            text = change(&text, key, value)?;
+        }
+    }
+    kyko_core::configedit::write(&path, &text).map_err(|e| e.to_string())?;
+    Ok(path.display().to_string())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shell {
     Bash,
@@ -46,6 +82,16 @@ pub struct Input {
     pub home: String,
     pub venv: Option<String>,
     pub git: Option<Git>,
+    /// Node's and Rust's versions, looked up only in a project of theirs.
+    pub node: Option<String>,
+    pub rust: Option<String>,
+    /// Hour and minute, local time.
+    pub time: Option<(u8, u8)>,
+    pub user: String,
+    pub host: String,
+    /// Over ssh, or as root: `user@host` is shown only then.
+    pub ssh: bool,
+    pub root: bool,
 }
 
 /// The folder as shown: `~` for the home folder, at most the last four parts.
@@ -72,14 +118,17 @@ pub fn duration(ms: u64) -> Option<String> {
     }
 }
 
-struct Out {
-    shell: Shell,
-    text: String,
+pub(crate) struct Out {
+    pub(crate) shell: Shell,
+    pub(crate) text: String,
+    /// Colour codes are wrapped so the shell does not count them (off inside a part that is
+    /// wrapped as a whole, see [`Out::zero_width`]).
+    pub(crate) wrap: bool,
 }
 
 impl Out {
     /// Plain text, escaped for the shell's prompt syntax.
-    fn plain(&mut self, s: &str) {
+    pub(crate) fn plain(&mut self, s: &str) {
         for c in s.chars() {
             match (self.shell, c) {
                 (Shell::Bash, '\\' | '$' | '`') => {
@@ -92,9 +141,35 @@ impl Out {
         }
     }
 
+    /// Text already in the shell's syntax, as it is.
+    pub(crate) fn raw(&mut self, s: &str) {
+        self.text.push_str(s);
+    }
+
+    /// Text the shell must not count as width (bash `\x01…\x02`, zsh `%{…%}`).
+    pub(crate) fn zero_width(&mut self, s: &str) {
+        match self.shell {
+            Shell::Bash => {
+                self.text.push('\x01');
+                self.text.push_str(s);
+                self.text.push('\x02');
+            }
+            Shell::Zsh => {
+                self.text.push_str("%{");
+                self.text.push_str(s);
+                self.text.push_str("%}");
+            }
+            Shell::Fish => self.text.push_str(s),
+        }
+    }
+
     /// Colour codes, wrapped so the shell does not count them as width.
-    fn sgr(&mut self, code: &str) {
+    pub(crate) fn sgr(&mut self, code: &str) {
         let seq = format!("\x1b[{code}m");
+        if !self.wrap {
+            self.text.push_str(&seq);
+            return;
+        }
         match self.shell {
             Shell::Bash => {
                 self.text.push('\x01');
@@ -110,65 +185,16 @@ impl Out {
         }
     }
 
-    fn styled(&mut self, code: &str, s: &str) {
+    pub(crate) fn styled(&mut self, code: &str, s: &str) {
         self.sgr(code);
         self.plain(s);
         self.sgr("0");
     }
 }
 
-/// The prompt: a line of folder, git and tool facts, then the status and the `❯`.
+/// The prompt with kyko's default look (see [`render_with`] for the configured one).
 pub fn render(i: &Input) -> String {
-    let mut o = Out {
-        shell: i.shell,
-        text: String::new(),
-    };
-    o.styled("1;34", &format!(" {}", short_dir(&i.cwd, &i.home)));
-    if let Some(g) = &i.git {
-        o.plain(" ");
-        o.styled("1;35", &format!(" {}", g.head));
-        let flags: String = [(g.staged, "+"), (g.modified, "!"), (g.untracked, "?")]
-            .iter()
-            .filter(|(on, _)| *on)
-            .map(|(_, f)| *f)
-            .collect();
-        let sync = format!(
-            "{}{}",
-            if g.ahead > 0 {
-                format!("⇡{}", g.ahead)
-            } else {
-                String::new()
-            },
-            if g.behind > 0 {
-                format!("⇣{}", g.behind)
-            } else {
-                String::new()
-            }
-        );
-        if !flags.is_empty() || !sync.is_empty() {
-            o.plain(" ");
-            o.styled("33", &format!("[{flags}{sync}]"));
-        }
-    }
-    if let Some(v) = &i.venv {
-        o.plain(" ");
-        o.styled("36", &format!(" {v}"));
-    }
-    if let Some(d) = duration(i.duration_ms) {
-        o.plain(" ");
-        o.styled("33", &format!(" {d}"));
-    }
-    if i.jobs > 0 {
-        o.plain(" ");
-        o.styled("36", &format!("✦{}", i.jobs));
-    }
-    o.plain("\n");
-    if i.status != 0 {
-        o.styled("1;31", &format!("✘ {} ", i.status));
-    }
-    o.styled(if i.status == 0 { "1;32" } else { "1;31" }, "❯");
-    o.plain(" ");
-    o.text
+    render_with(i, &PromptConfig::default(), 80, Part::Whole)
 }
 
 /// Parses `git status --porcelain=v2 --branch` output.
@@ -255,6 +281,13 @@ mod tests {
             home: "/home/u".into(),
             venv: None,
             git: None,
+            node: None,
+            rust: None,
+            time: None,
+            user: "u".into(),
+            host: "box".into(),
+            ssh: false,
+            root: false,
         }
     }
 

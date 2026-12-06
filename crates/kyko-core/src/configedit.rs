@@ -11,6 +11,8 @@ pub enum Value {
     Int(i64),
     Float(f64),
     Bool(bool),
+    /// An array of strings (`ansi = ["#000000", …]`).
+    StrList(Vec<String>),
 }
 
 /// Sets the dotted `key` (`window.height_pct`) to `new`, or removes it when `new` is `None`
@@ -40,6 +42,9 @@ pub fn set(text: &str, key: &str, new: Option<Value>) -> Result<String, String> 
                 Value::Int(n) => value(*n),
                 Value::Float(f) => value(*f),
                 Value::Bool(b) => value(*b),
+                Value::StrList(l) => {
+                    value(l.iter().map(String::as_str).collect::<toml_edit::Array>())
+                }
             };
             match table.get_mut(last) {
                 Some(Item::Value(old)) => {

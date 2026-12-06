@@ -1,6 +1,7 @@
 #ifndef KYKO_GRIDVIEW_H
 #define KYKO_GRIDVIEW_H
 
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QHash>
 #include <QtCore/QList>
 #include <QtCore/QPair>
@@ -11,6 +12,14 @@
 #include <QtQuick/QQuickItem>
 
 #include "rust/cxx.h"
+
+// The cursor trail after a jump: from and to in cells, and how much is left of it (1 just after
+// the jump, fading to 0 over TRAIL_MS).
+struct Trail {
+    float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    float left = 0;
+};
+constexpr float TRAIL_MS = 160.0f;
 
 class QSGTexture;
 
@@ -41,6 +50,8 @@ public:
     Q_INVOKABLE void setRatio(int tab, const QString& path, double ratio) const;
     Q_INVOKABLE void renameTab(int tab, const QString& name) const;
     Q_INVOKABLE QString fixedTitle() const;
+    // `window.background_image`'s path, "" for none.
+    Q_INVOKABLE QString backgroundImage() const;
     // The answer to "close it anyway?".
     Q_INVOKABLE void confirm(bool yes) const;
     // The Unicode input box: matches for what is typed, and closing it (typing `text` or not).
@@ -56,6 +67,8 @@ public:
     // was written, else why not.
     Q_INVOKABLE QString prefsPages() const;
     Q_INVOKABLE QString prefsValues() const;
+    Q_INVOKABLE QString promptPreview() const;
+    Q_INVOKABLE QString importTheme(const QString& path) const;
     Q_INVOKABLE QString prefsSet(const QString& key, const QString& json) const;
     Q_INVOKABLE QString prefsReset(const QString& page) const;
     Q_INVOKABLE QString prefsKey(int key, int mods, const QString& text) const;
@@ -179,7 +192,13 @@ private:
     bool m_blink = false, m_blinkOn = true;
     QTimer m_blinkTimer;
     bool m_flash = false;  // the visual bell is showing
-    uchar m_bgAlpha = 255;  // window.opacity_pct
+    uchar m_bgAlpha = 255;  // window.opacity_pct, 0 over a background picture
+    uchar m_failedTint = 0;  // terminal.failed_tint: the red shade's opacity
+    // terminal.cursor_trail: the streak after a jump, fading over TRAIL_MS.
+    bool m_trailOn = false;
+    Trail m_trail;
+    QElapsedTimer m_trailClock;
+    QTimer m_trailTimer;
     // The scrollbar: shown while the view is above the live screen, and draggable.
     quint32 m_scrollOff = 0, m_scrollHist = 0;
     bool m_scrollDrag = false;

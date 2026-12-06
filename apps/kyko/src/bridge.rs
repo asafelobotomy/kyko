@@ -18,6 +18,11 @@ mod menu;
 mod overlays;
 mod screen;
 
+use crate::prefs::kyko_prompt_preview;
+
+fn kyko_import_theme(path: &str) -> String {
+    crate::prefs::import_theme(path)
+}
 use bus::*;
 use edit::*;
 use input::*;
@@ -111,6 +116,7 @@ pub mod ffi {
         fn kyko_sticky_header(pane: u32) -> String;
         fn kyko_search(op: u8, text: &str);
         fn kyko_fixed_title() -> String;
+        fn kyko_background_image() -> String;
         fn kyko_exit_status() -> i32;
         fn kyko_test_shot() -> String;
         fn kyko_layout() -> String;
@@ -125,6 +131,8 @@ pub mod ffi {
         fn kyko_setting(name: &str) -> i32;
         fn kyko_prefs_pages() -> String;
         fn kyko_prefs_values() -> String;
+        fn kyko_prompt_preview() -> String;
+        fn kyko_import_theme(path: &str) -> String;
         fn kyko_prefs_set(key: &str, json: &str) -> String;
         fn kyko_prefs_reset(page: &str) -> String;
         fn kyko_prefs_key(key: u32, mods: u32, text: &str) -> String;
@@ -272,6 +280,10 @@ fn kyko_setting(name: &str) -> i32 {
         "cursor" => i32::from(l.cursor),
         "cursor_blink" => b(l.cursor_blink),
         "edit_buttons" => b(l.edit_buttons),
+        "failed_tint" => b(l.failed_tint),
+        "cursor_trail" => b(l.cursor_trail),
+        "background_image" => b(!l.background_image.is_empty()),
+        "background_image_pct" => n(l.background_image_pct),
         _ => 0,
     }
 }
@@ -417,6 +429,10 @@ fn kyko_exit_status() -> i32 {
 
 fn kyko_fixed_title() -> String {
     setup().title.clone()
+}
+
+fn kyko_background_image() -> String {
+    look().background_image
 }
 
 fn kyko_palette_bg() -> u32 {

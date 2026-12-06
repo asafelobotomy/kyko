@@ -86,11 +86,26 @@ enum Sub {
         #[arg(required = true, value_name = "FILE")]
         files: Vec<PathBuf>,
     },
+    /// Use a colour theme from another terminal (kitty, Ghostty, Alacritty, Windows Terminal,
+    /// iTerm2, base16, Xresources): `kyko theme import FILE`
+    #[command(subcommand)]
+    Theme(ThemeCmd),
     /// Open a new tab in the drop-down
     NewTab {
         /// Start in this folder
         #[arg(long, short = 'd', value_name = "DIR")]
         working_directory: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+enum ThemeCmd {
+    /// Show the colours a theme file gives and make them kyko's theme
+    Import {
+        file: PathBuf,
+        /// Do not ask first
+        #[arg(long, short = 'y')]
+        yes: bool,
     },
 }
 
@@ -176,92 +191,17 @@ fn preferences_window() -> ExitCode {
     ExitCode::from(u8::try_from(code & 0xff).unwrap_or(1))
 }
 
-/// `kyko @ ...`: one request to the window in `$KYKO_LISTEN_ON` (or `--to`).
-fn remote_cli(words: &[String]) -> ExitCode {
-    use kyko_core::remote::{Match, Request, parse_args};
-    let parsed = match parse_args(words) {
-        Ok(p) => p,
-        Err(e) => {
-            let usage = e.starts_with("usage");
-            eprintln!("{}{e}", if usage { "" } else { "kyko @: " });
-            return ExitCode::from(if usage && words.first().is_some_and(|w| w == "help") {
-                0
-            } else {
-                2
-            });
-        }
-    };
-    let Some(to) = parsed.to.clone().or_else(|| {
-        std::env::var("KYKO_LISTEN_ON")
-            .ok()
-            .filter(|s| !s.is_empty())
-    }) else {
-        eprintln!("kyko @: not inside kyko: $KYKO_LISTEN_ON is not set; give --to unix:PATH");
-        return ExitCode::from(1);
-    };
-    let mut request = parsed.request;
-    // Inside kyko and talking to its own window, "here" is the pane the command runs in.
-    let here = parsed
-        .to
-        .is_none()
-        .then(|| std::env::var("KYKO_PANE_ID").ok()?.parse::<u32>().ok())
-        .flatten();
-    if let Some(id) = here {
-        match &mut request {
-            Request::SendText { target, .. }
-            | Request::GetText { target, .. }
-            | Request::ClosePane { target }
-                if *target == Match::Here =>
-            {
-                *target = Match::Pane(id);
-            }
-            _ => {}
-        }
-    }
-    if parsed.stdin
-        && let Request::SendText { text, .. } = &mut request
-    {
-        let mut more = String::new();
-        if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut more) {
-            eprintln!("kyko @: reading standard input: {e}");
-            return ExitCode::from(1);
-        }
-        text.push_str(&more);
-    }
-    match remote::call(&to, &request) {
-        Ok(reply) if reply.ok => {
-            match (&request, &reply.data) {
-                (Request::GetText { .. }, d) => print!("{}", d["text"].as_str().unwrap_or("")),
-                (Request::Launch { .. }, d) => println!("{}", d["pane"]),
-                (Request::Ls, d) => {
-                    println!("{}", serde_json::to_string_pretty(d).unwrap_or_default())
-                }
-                _ => {}
-            }
-            ExitCode::SUCCESS
-        }
-        Ok(reply) => {
-            eprintln!(
-                "kyko @: {}",
-                reply.error.unwrap_or_else(|| "refused".into())
-            );
-            ExitCode::from(1)
-        }
-        Err(e) => {
-            eprintln!("kyko @: {e}");
-            ExitCode::from(1)
-        }
-    }
-}
-
 fn main() -> ExitCode {
     kyko_diag::start("kyko");
     let cli = Cli::parse();
     if let Some(Sub::Remote { words }) = &cli.command {
-        return remote_cli(words);
+        return remote::cli(words);
     }
     if let Some(Sub::Icat { files }) = &cli.command {
         return icat::run(files);
+    }
+    if let Some(Sub::Theme(ThemeCmd::Import { file, yes })) = &cli.command {
+        return prefs::cli_import_theme(file, *yes);
     }
     match &cli.command {
         Some(Sub::Config(ConfigCmd::Show { .. })) => {
