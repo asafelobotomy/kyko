@@ -49,9 +49,9 @@ ln -s "$qmlrt" "$tmp/bin/plainwin"
 ln -s "$qmlrt" "$tmp/bin/deskwin"
 pids=()
 cleanup() {
-    for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
-    pkill -f "kykod --socket $XDG_RUNTIME_DIR" 2>/dev/null
-    [ -n "${KYKO_KEEP:-}" ] && cp "$tmp"/*.log "$KYKO_KEEP"/ 2>/dev/null
+    for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done
+    pkill -f "kykod --socket $XDG_RUNTIME_DIR" 2>/dev/null || true
+    [ -z "${KYKO_KEEP:-}" ] || cp "$tmp"/*.log "$KYKO_KEEP"/ 2>/dev/null || true
     rm -rf "$tmp"
 }
 trap cleanup EXIT
