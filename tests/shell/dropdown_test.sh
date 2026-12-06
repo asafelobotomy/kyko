@@ -12,8 +12,12 @@ done
 [ -x "$bin" ] || { echo "skip: $bin not built"; exit 0; }
 
 if [ -z "${KYKO_DROPDOWN_INNER:-}" ]; then
-    # Run the checks inside a private session bus.
-    KYKO_DROPDOWN_INNER=1 exec dbus-run-session -- "$0" "$@"
+    # Run the checks inside a private session bus, which can start the drop-down on demand
+    # (D-Bus activation, as the packaged org.kyko.Terminal1.service does).
+    svc=$(mktemp -d)
+    mkdir -p "$svc/dbus-1/services"
+    printf '[D-BUS Service]\nName=org.kyko.Terminal1\nExec=%s dropdown\n' "$bin" >"$svc/dbus-1/services/org.kyko.Terminal1.service"
+    XDG_DATA_HOME="$svc" KYKO_DROPDOWN_INNER=1 exec dbus-run-session -- "$0" "$@"
 fi
 
 fail=0
@@ -37,6 +41,9 @@ sway -c "$tmp/sway.conf" >"$tmp/sway.log" 2>&1 & pids+=($!)
 for _ in $(seq 50); do ls "$XDG_RUNTIME_DIR" | grep -qE '^wayland-[0-9]+$' && break; sleep 0.1; done
 export WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | head -1)
 [ -n "$WAYLAND_DISPLAY" ] || { echo "skip: sway did not start ($(tail -2 "$tmp/sway.log"))"; exit 0; }
+# What a session does at login, so a drop-down started by D-Bus activation finds the display.
+dbus-update-activation-environment WAYLAND_DISPLAY XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_STATE_HOME \
+    WLR_RENDERER QT_QPA_PLATFORM LIBGL_ALWAYS_SOFTWARE QT_FORCE_STDERR_LOGGING 2>/dev/null
 
 # pixel X Y -> rrggbb of the screen
 shot() { grim -t ppm "$tmp/shot.ppm"; }
@@ -44,7 +51,9 @@ pixel() {
     local hdr; hdr=$(head -c 20 "$tmp/shot.ppm" | head -3 | wc -c)
     od -An -tx1 -v -j $(( hdr + ($2 * 1280 + $1) * 3 )) -N3 "$tmp/shot.ppm" | tr -d ' \n'
 }
-visible() { busctl --user get-property org.kyko.Terminal1 /org/kyko/Terminal1 org.kyko.Terminal1 Visible 2>/dev/null | awk '{print $2}'; }
+# Only ask a running drop-down: a plain property read would start it through D-Bus activation.
+running() { busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus NameHasOwner s org.kyko.Terminal1 2>/dev/null | grep -q true; }
+visible() { running || return 0; busctl --user get-property org.kyko.Terminal1 /org/kyko/Terminal1 org.kyko.Terminal1 Visible 2>/dev/null | awk '{print $2}'; }
 wait_for() { for _ in $(seq 40); do eval "$1" && return 0; sleep 0.25; done; return 1; }
 
 start() { "$bin" dropdown >>"$tmp/dd.log" 2>&1 & dd=$!; pids+=($dd); wait_for '[ -n "$(visible)" ]' || bad "the drop-down never took its bus name ($(tail -3 "$tmp/dd.log"))"; }
@@ -88,6 +97,16 @@ after=$(pgrep -P "$holder" | sort | tr '\n' ' ')
 
 # 5. A second drop-down does not start.
 "$bin" dropdown >/dev/null 2>&1 && bad "a second drop-down started"
+
+# 6. Not running yet: the first toggle starts it through D-Bus and shows it (the first F12 after
+#    login used to start it hidden, because the Toggle came before the window existed).
+pkill -f "$bin dropdown" 2>/dev/null; wait "$dd" 2>/dev/null
+wait_for '! running' || bad "the drop-down did not stop"
+"$bin" toggle || bad "kyko toggle failed when the drop-down was not running"
+wait_for '[ "$(visible)" = true ]' || bad "the first toggle started the drop-down but did not show it (running: $(running && echo yes), visible: $(visible))"
+sleep 1.2; shot
+[ "$(pixel 640 200)" != "$desk" ] || bad "nothing is drawn after the first toggle started the drop-down"
+pkill -f "$bin dropdown" 2>/dev/null
 
 [ $fail -eq 0 ] && echo "dropdown ok"
 exit $fail
