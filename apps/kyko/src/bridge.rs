@@ -14,6 +14,7 @@ mod bus;
 mod edit;
 mod input;
 mod links;
+mod menu;
 mod overlays;
 mod screen;
 
@@ -21,6 +22,7 @@ use bus::*;
 use edit::*;
 use input::*;
 use links::*;
+use menu::*;
 use overlays::*;
 use screen::*;
 
@@ -104,6 +106,8 @@ pub mod ffi {
         fn kyko_unicode_done(text: &str, typed: bool);
         fn kyko_palette_items(query: &str) -> String;
         fn kyko_palette_done(id: &str);
+        fn kyko_complete_items() -> String;
+        fn kyko_complete_done(index: i32);
         fn kyko_sticky_header(pane: u32) -> String;
         fn kyko_search(op: u8, text: &str);
         fn kyko_fixed_title() -> String;

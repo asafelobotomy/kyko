@@ -163,6 +163,9 @@ pub struct TerminalConfig {
     pub edit_buttons: bool,
     /// The rest of a past command drawn after what is typed at the prompt, taken with Right.
     pub suggestions: bool,
+    /// Colours on the command line being typed (command, options, quotes, paths that exist),
+    /// where the shell left it plain.
+    pub highlight: bool,
     /// Join character sequences the font draws as one (`=>`, `!=`); never under the cursor.
     pub ligatures: bool,
     /// Marks, folder reports and kyko's prompt in bash, zsh and fish.
@@ -240,6 +243,7 @@ impl Default for Config {
                 smart_copy_paste: true,
                 edit_buttons: true,
                 suggestions: true,
+                highlight: true,
                 ligatures: true,
                 shell_integration: true,
                 shell_extras: true,

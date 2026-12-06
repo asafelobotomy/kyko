@@ -163,6 +163,8 @@ void Controller::paletteDone(const QString& id) const {
     const QByteArray t = id.toUtf8();
     kyko_palette_done(rust::Str(t.data(), t.size()));
 }
+QString Controller::completeItems() const { return str(kyko_complete_items()); }
+void Controller::completeDone(int index) const { kyko_complete_done(index); }
 void GridView::refreshHeader() {
     const QString h = str(kyko_sticky_header(quint32(m_pane)));
     if (h != m_header) {

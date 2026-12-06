@@ -31,6 +31,7 @@ impl Workspace {
                 .unwrap_or_else(|_| kyko_core::remote::Reply::err("the window did not answer"))
         });
         let shared = Arc::new(Mutex::new(Shared::default()));
+        shared.lock().unwrap().completer = complete::Completer::start(tx.clone());
         // The shells' history files, read once in the background for suggestions.
         let seed = shared.clone();
         let _ = std::thread::Builder::new()

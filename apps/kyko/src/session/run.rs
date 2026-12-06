@@ -211,12 +211,16 @@ impl<'a> Run<'a> {
                         let title = pn.emulator().title().unwrap_or("kyko").to_string();
                         {
                             let mut sh = ctx.shared.lock().unwrap();
-                            for c in finished.iter().filter_map(|f| f.command.clone()) {
+                            let dir = sh.cwds.get(&p).cloned();
+                            for f in &finished {
+                                let Some(c) = f.command.clone() else { continue };
                                 sh.recent.retain(|r| *r != c);
-                                sh.history.add(&c);
+                                sh.history.add(&c, dir.as_deref(), f.status == 0);
                                 sh.recent.insert(0, c);
                             }
                             sh.recent.truncate(RECENT);
+                            // The command may have made or removed files.
+                            sh.completer.forget();
                         }
                         for f in finished {
                             if finish_worth_telling(l.notify_on_finish, l.notify_after, f.ran, seen)
@@ -304,8 +308,14 @@ impl<'a> Run<'a> {
         }
         if !dirty.is_empty() {
             for p in dirty.drain() {
-                let suggestions = ctx.look.lock().unwrap().suggestions;
-                publish(link, p, &ctx.colors, &ctx.shared, suggestions);
+                let typing = {
+                    let l = ctx.look.lock().unwrap();
+                    super::typing::Typing {
+                        suggest: l.suggestions,
+                        highlight: l.highlight,
+                    }
+                };
+                publish(link, p, &ctx.colors, &ctx.shared, typing);
             }
             (ctx.on_frames)();
         }
