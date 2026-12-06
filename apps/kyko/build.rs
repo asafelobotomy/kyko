@@ -90,6 +90,7 @@ fn main() {
         QmlFile::from("qml/FindBar.qml"),
         QmlFile::from("qml/UnicodePicker.qml"),
         QmlFile::from("qml/CommandPalette.qml"),
+        QmlFile::from("qml/CompleteMenu.qml"),
         QmlFile::from("qml/ConfirmBox.qml"),
         QmlFile::from("qml/Preferences.qml"),
         QmlFile::from("qml/PluginsPage.qml"),

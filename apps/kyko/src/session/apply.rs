@@ -143,17 +143,28 @@ pub(crate) fn publish(
     pane: PaneId,
     colors: &Mutex<Colors>,
     shared: &Mutex<Shared>,
-    suggestions: bool,
+    typing: super::typing::Typing,
 ) {
     if let Some(p) = link.pane(pane) {
         let modes = p.emulator().modes();
-        let typed = suggestions.then(|| p.emulator().typed_input()).flatten();
-        let suggest = typed.and_then(|t| {
-            let sh = shared.lock().unwrap();
-            let rest = sh.history.suggest(&t.text)?;
-            Some((t.col, t.row, rest.to_string()))
-        });
         let snapshot = p.emulator().snapshot(&colors.lock().unwrap());
+        let typed = p.emulator().typed_input();
+        let (suggest, marks) = match &typed {
+            Some(t) => {
+                let sh = shared.lock().unwrap();
+                let s = typing
+                    .suggest
+                    .then(|| super::typing::suggestion(&sh, pane, t))
+                    .flatten();
+                let m = if typing.highlight {
+                    super::typing::marks(&sh, pane, t, snapshot.cols)
+                } else {
+                    Vec::new()
+                };
+                (s, m)
+            }
+            None => (None, Vec::new()),
+        };
         let frame = Frame {
             snapshot: Some(snapshot),
             app_cursor: modes.app_cursor,
@@ -168,6 +179,8 @@ pub(crate) fn publish(
             selection: p.emulator().has_selection(),
             alt_screen: modes.alt_screen,
             suggest,
+            marks,
+            typed,
         };
         shared.lock().unwrap().frames.insert(pane, frame);
     }

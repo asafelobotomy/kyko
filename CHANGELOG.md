@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   widgets, commands that change the folder) is listed as left out, with the catalog's suggestion
   for that shell. Plugins are shallow git clones under `~/.local/share/kyko/plugins`; the list is
   `~/.config/kyko/plugins.toml`. Nothing touches your dotfiles.
+- Suggestions as you type complete the word being typed when no earlier command matches: files and folders (from the tab's folder, `~/` too), the programs on `PATH`, and with fish installed every subcommand and flag fish knows, in bash and zsh as well as fish. Only what every match shares is drawn, and names are escaped the way the shell reads them back. Looked up in the background, so typing never waits.
+- The command line is coloured as you type, the way fish colours it, in any shell (`terminal.highlight`, on by default): the command green when it can run and red when nothing has that name, options, quoted text and operators in their own colours, and files and folders that exist underlined. Only text the shell left plain is coloured, so fish and zsh-syntax-highlighting keep their own colours.
+
+- A completion menu at the prompt (Ctrl+Space, `keys.complete_menu`): everything the word being typed could be, each with what it is (fish's descriptions), under the cursor. Up and Down pick, Enter or Tab types it, Escape closes; one answer is typed at once. When nothing starts with the word, the entries holding its letters in order are listed best first, so `git chek` still finds `checkout`.
+
+### Changed
+
+- History suggestions prefer the newest matching command run in the tab's current folder, and a command that failed is no longer suggested (one that worked before stays).
 
 ## [1.4.3] - 2026-12-05
 

@@ -123,6 +123,7 @@ pub fn values_json(c: &Config) -> Json {
         "terminal.smart_copy_paste": t.smart_copy_paste,
         "terminal.edit_buttons": t.edit_buttons,
         "terminal.suggestions": t.suggestions,
+        "terminal.highlight": t.highlight,
         "terminal.ligatures": t.ligatures,
         "terminal.shell_integration": t.shell_integration,
         "terminal.shell_extras": t.shell_extras,

@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
 
+pub mod complete;
 pub mod config;
 pub mod configedit;
 pub mod fuzzy;
+pub mod highlight;
 pub mod integration;
 pub mod keys;
 pub mod layout;

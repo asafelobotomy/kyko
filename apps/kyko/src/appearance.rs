@@ -39,6 +39,7 @@ pub struct Look {
     pub smart_copy_paste: bool,
     pub edit_buttons: bool,
     pub suggestions: bool,
+    pub highlight: bool,
     /// Programs may set the clipboard with OSC 52.
     pub programs_write_clipboard: bool,
     pub shell_integration: bool,
@@ -154,6 +155,7 @@ pub fn load() -> Look {
         smart_copy_paste: config.terminal.smart_copy_paste,
         edit_buttons: config.terminal.edit_buttons,
         suggestions: config.terminal.suggestions,
+        highlight: config.terminal.highlight,
         programs_write_clipboard: config.advanced.programs_write_clipboard,
         shell_integration: config.terminal.shell_integration,
         shell_extras: config.terminal.shell_extras,

@@ -69,6 +69,7 @@ pub(crate) fn run_action(w: &Workspace, pane: u32, action: Action) {
         Action::Cut => edit_in(w, pane, crate::session::EditOp::Cut),
         Action::CopyAll => edit_in(w, pane, crate::session::EditOp::CopyAll),
         Action::Export => ffi::controller_send(OPEN_EXPORT),
+        Action::CompleteMenu => open_complete(w, pane),
         Action::ShowScrollback => w.show_scrollback(pane),
         Action::OpenLink => {
             let mut shared = w.shared.lock().unwrap();

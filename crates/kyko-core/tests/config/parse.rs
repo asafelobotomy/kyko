@@ -80,13 +80,14 @@ fn default_is_the_table_in_the_spec() {
         ("cut", "Ctrl+Shift+X"),
         ("copy_all", "Ctrl+Shift+A"),
         ("export", "Ctrl+Shift+S"),
+        ("complete_menu", "Ctrl+Space"),
     ];
     for (name, s) in want {
         let action = Action::all().find(|a| a.key_name() == name).unwrap();
         assert_eq!(d.keys.get(action), Some(seq(s)), "{name}");
         assert_eq!(action.default_seq(), seq(s), "{name}");
     }
-    assert_eq!(Action::all().count(), 40);
+    assert_eq!(Action::all().count(), 41);
 }
 
 #[test]
@@ -174,6 +175,7 @@ fn every_key_set() {
             smart_copy_paste: false,
             edit_buttons: false,
             suggestions: false,
+            highlight: false,
             ligatures: false,
             shell_integration: false,
             shell_extras: false,
