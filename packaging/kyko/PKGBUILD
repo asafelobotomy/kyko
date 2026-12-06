@@ -26,7 +26,7 @@ options=(!lto)
 source=("$pkgname-$_tag.tar.gz::$url/releases/download/v$_tag/$pkgname-$_tag.tar.gz")
 # The release asset's sha256 for this tag; SKIP until the first release, then update it with
 # pkgver at each release.
-sha256sums=('2781050d58308bec687451adf7813e4961881a61d45977ff6ed138a5228c7c88')
+sha256sums=('f0fdf803207007dd4b6f91a319a36eb6f0b085e10d917a6b845b4a59be579c95')
 
 conflicts+=('uq<0.3.41')  # uq-compat: from uQ's compat/family.toml
 
