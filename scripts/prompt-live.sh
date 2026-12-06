@@ -20,7 +20,7 @@ uq_rev=90d5e5d69e9e7839afede09cb5be46523655f230
 if [ "$mode" = container ]; then
     card=${SMOKE_CARD:?SMOKE_CARD must name the DRM card passed to the container}
     pacman -Syu --noconfirm --needed rust gcc git pkgconf wayland libxkbcommon hyprland seatd mesa jq \
-        qt6-base qt6-declarative qt6-shadertools qt6-wayland layer-shell-qt dbus ttf-dejavu >/dev/null
+        qt6-base qt6-declarative qt6-shadertools qt6-wayland layer-shell-qt dbus ttf-dejavu grim procps-ng >/dev/null
     git init -q /opt/uq && git -C /opt/uq fetch -q --depth 1 https://github.com/asafelobotomy/uq "$uq_rev"
     git -C /opt/uq checkout -q FETCH_HEAD
     /opt/uq/tests/live/tools/build-uqinput.sh /usr/local/bin/uqinput
@@ -29,7 +29,7 @@ if [ "$mode" = container ]; then
     cp -r "$src" /home/tester/kyko && chown -R tester: /home/tester/kyko
     SEATD_VTBOUND=0 seatd -u tester -l error &
     su tester -c 'set -e; cd ~/kyko; cargo build --locked -p kyko -p kykod 2>&1 | tail -n 3
-        dbus-run-session -- bash scripts/prompt-live.sh hyprland'
+        KYKO_SHOTS=/src/target/prompt-shots dbus-run-session -- bash scripts/prompt-live.sh hyprland'
     exit $?
 fi
 
@@ -45,6 +45,7 @@ export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 QT_FORCE_STDERR_LOGGING=1
 printf '[theme]\nsource = "builtin:gruvbox-dark"\n' > "$XDG_CONFIG_HOME/kyko/config.toml"
 ln -s "$qmlrt" "$tmp/bin/pinentry-qt"
 ln -s "$qmlrt" "$tmp/bin/plainwin"
+ln -s "$qmlrt" "$tmp/bin/deskwin"
 pids=()
 cleanup() {
     for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
@@ -63,8 +64,13 @@ dump() {
     echo "--- clients"; hyprctl clients 2>&1 | grep -E "class|title|focus" | head -n 20
     echo "--- activewindow"; hyprctl activewindow 2>&1 | head -n 5
     echo "--- devices"; hyprctl devices 2>&1 | grep -A3 -i keyboard | head -n 12
-    for f in dd uqinput prompt; do echo "--- $f.log"; tail -n 15 "$tmp/$f.log" 2>/dev/null; done
+    for f in dd uqinput prompt desk; do echo "--- $f.log"; tail -n 15 "$tmp/$f.log" 2>/dev/null; done
+    echo "--- processes"; ps -eo pid,ppid,args | grep -E "kyko|bash --rcfile|qml|pinentry|plainwin" | grep -v grep
+    shot "fail"
+    return 0
 }
+# A screenshot into $KYKO_SHOTS (CI uploads it), when set.
+shot() { [ -n "${KYKO_SHOTS:-}" ] && mkdir -p "$KYKO_SHOTS" && grim "$KYKO_SHOTS/$1.png" 2>/dev/null; return 0; }
 ok() { echo "ok: $*"; }
 wait_for() { for _ in $(seq 40); do eval "$1" && return 0; sleep 0.25; done; return 1; }
 
@@ -110,13 +116,19 @@ prompt() {
 }
 prompt_got() { keys "type $1" "key Return" "sleep 300"; wait_for 'grep -q "PROMPT-GOT:$1" "$tmp/prompt.log"'; }
 
+# A window with the keyboard and the pointer resting on it, as on a desktop in use.
+QT_WAYLAND_SHELL_INTEGRATION=xdg-shell "$tmp/bin/deskwin" "$src/tests/fixtures/prompt-window.qml" >"$tmp/desk.log" 2>&1 & pids+=($!)
+wait_for '[ -n "$(focused_app)" ]' || echo "note: the desk window never took the keyboard"
+keys "move 640 400" "sleep 200"
 "$bin" dropdown >"$tmp/dd.log" 2>&1 & pids+=($!)
 wait_for '[ -n "$(visible)" ]' || { echo "the drop-down never took its bus name"; cat "$tmp/dd.log"; exit 1; }
 show
+shot "1-shown"
 kyko_has_keys start && ok "kyko has the keyboard once shown" || bad "typing did not reach kyko's shell"
 
 check_prompt() { # NAME FIXTURE [ARG]
     prompt "$@"
+    shot "2-$1"
     [ "$(visible)" = true ] && ok "$1 $2: kyko stayed open" || bad "$1 $2: kyko hid when the prompt opened"
     prompt_got secret1 && ok "$1 $2: the prompt has the keyboard" || bad "$1 $2: typing did not reach the prompt"
     [ -e "$tmp/secret1" ] && bad "$1 $2: kyko's shell got the password"

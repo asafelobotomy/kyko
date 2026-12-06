@@ -110,3 +110,9 @@ jobs:
         run: |
           docker run --rm --init --device "$SMOKE_CARD" -e SMOKE_CARD -e SMOKE_UID="$(id -u)" \
             -v "$GITHUB_WORKSPACE:/src" archlinux:latest bash /src/scripts/prompt-live.sh container
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prompt-shots
+          path: target/prompt-shots/
+          if-no-files-found: ignore
