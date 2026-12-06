@@ -34,7 +34,8 @@ The package installs a desktop entry and icon, so kyko shows up as a terminal em
 - **Suggestions as you type:** the rest of a command you ran before, in grey, in any shell;
   Right takes it. With no such command, kyko completes the word you are typing instead: files
   and folders, programs, and (with fish installed, whatever your shell) the subcommands and
-  flags of about a thousand programs.
+  flags of about a thousand programs. Ctrl+Space lists every choice with what it is, and the
+  line you type is coloured the way fish colours it (red for a command that doesn't exist).
 - **Scrollback:** search it (Ctrl+Shift+F), open it in a pager (Ctrl+Shift+H), or drag the
   scrollbar.
 - **Remote control:** `kyko @ ls`, `kyko @ launch`, `kyko @ send-text` and more, like

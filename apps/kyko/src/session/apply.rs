@@ -126,18 +126,16 @@ pub(crate) fn publish(
     if let Some(p) = link.pane(pane) {
         let modes = p.emulator().modes();
         let snapshot = p.emulator().snapshot(&colors.lock().unwrap());
-        let typed = (typing.suggest || typing.highlight)
-            .then(|| p.emulator().typed_input())
-            .flatten();
-        let (suggest, marks) = match typed {
+        let typed = p.emulator().typed_input();
+        let (suggest, marks) = match &typed {
             Some(t) => {
                 let sh = shared.lock().unwrap();
                 let s = typing
                     .suggest
-                    .then(|| super::typing::suggestion(&sh, pane, &t))
+                    .then(|| super::typing::suggestion(&sh, pane, t))
                     .flatten();
                 let m = if typing.highlight {
-                    super::typing::marks(&sh, pane, &t, snapshot.cols)
+                    super::typing::marks(&sh, pane, t, snapshot.cols)
                 } else {
                     Vec::new()
                 };
@@ -160,6 +158,7 @@ pub(crate) fn publish(
             alt_screen: modes.alt_screen,
             suggest,
             marks,
+            typed,
         };
         shared.lock().unwrap().frames.insert(pane, frame);
     }

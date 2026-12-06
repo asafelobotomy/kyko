@@ -70,6 +70,8 @@ pub struct Frame {
     pub suggest: Option<(u16, u16, String)>,
     /// Cells of what is typed to colour: column, row and what the text there is.
     pub marks: Vec<(u16, u16, kyko_core::highlight::Kind)>,
+    /// What is typed at the prompt, when the cursor is at its end (the completion menu reads it).
+    pub typed: Option<kyko_term::Typed>,
 }
 
 /// What the window reads: the panes' frames and the tab layout.

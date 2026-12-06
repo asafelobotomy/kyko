@@ -55,9 +55,12 @@ pub enum Action {
     CopyAll,
     /// Saves the whole scrollback and screen to a text file.
     Export,
+    /// A menu of what the word being typed could be (files, programs, subcommands, flags),
+    /// each with what it is.
+    CompleteMenu,
 }
 
-pub(crate) const ACTIONS: [Action; 40] = [
+pub(crate) const ACTIONS: [Action; 41] = [
     Action::NewTab,
     Action::ClosePane,
     Action::PrevTab,
@@ -98,6 +101,7 @@ pub(crate) const ACTIONS: [Action; 40] = [
     Action::Cut,
     Action::CopyAll,
     Action::Export,
+    Action::CompleteMenu,
 ];
 
 pub(crate) const fn m(ctrl: bool, alt: bool, shift: bool) -> Mods {
@@ -161,6 +165,7 @@ impl Action {
             Action::Cut => "cut",
             Action::CopyAll => "copy_all",
             Action::Export => "export",
+            Action::CompleteMenu => "complete_menu",
         }
     }
 
@@ -198,6 +203,7 @@ impl Action {
             Action::Cut => (CTRL_SHIFT, Key::Char('X')),
             Action::CopyAll => (CTRL_SHIFT, Key::Char('A')),
             Action::Export => (CTRL_SHIFT, Key::Char('S')),
+            Action::CompleteMenu => (CTRL, Key::Space),
         };
         KeySeq::new(mods, key)
     }
@@ -205,7 +211,7 @@ impl Action {
 
 /// The sequence bound to each action; `None` is unbound.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Keys([Option<KeySeq>; 40]);
+pub struct Keys([Option<KeySeq>; 41]);
 
 impl Default for Keys {
     fn default() -> Self {

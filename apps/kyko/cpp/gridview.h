@@ -46,6 +46,8 @@ public:
     Q_INVOKABLE void unicodeDone(const QString& text, bool typed) const;
     Q_INVOKABLE QString paletteItems(const QString& query) const;
     Q_INVOKABLE void paletteDone(const QString& id) const;
+    Q_INVOKABLE QString completeItems() const;
+    Q_INVOKABLE void completeDone(int index) const;
     // The find bar: 0 look for text, 1 next, 2 previous, 3 close.
     Q_INVOKABLE void search(int op, const QString& text) const;
     // Preferences (spec 2.6): the pages and values as JSON; a change or reset returns "" when it

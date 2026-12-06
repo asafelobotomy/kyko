@@ -152,15 +152,64 @@ fn work(
 }
 
 fn answer(line: &str, cwd: &Path, home: &Path, path: &str, fish: Option<&Path>) -> Option<String> {
+    let (start, _) = complete::last_word(line);
+    complete::shared_rest(&line[start..], &candidates(line, cwd, home, path, fish))
+}
+
+/// What the last word of `line` could be, from fish when it is installed and knows, else from
+/// the files and the programs on `path`.
+fn candidates(
+    line: &str,
+    cwd: &Path,
+    home: &Path,
+    path: &str,
+    fish: Option<&Path>,
+) -> Vec<Candidate> {
     let (start, first) = complete::last_word(line);
     let word = &line[start..];
     let from_fish = fish
         .and_then(|f| complete::fish(f, line, cwd, complete::FISH_TIMEOUT))
         .filter(|c| !c.is_empty());
-    let candidates: Vec<Candidate> = match from_fish {
+    match from_fish {
         Some(c) => c,
         None if first && !word.contains('/') => complete::commands(path, word),
         None => complete::paths(cwd, home, word),
+    }
+}
+
+/// The completion menu's entries for `line` typed in `cwd`: every match for its last word, or
+/// when none starts with it, the ones that hold its letters in order, best first (a typo or a
+/// part of the name still finds them). Runs here and now (fish answers within a moment).
+pub fn list(cwd: &str, line: &str) -> Vec<Candidate> {
+    let path = std::env::var("PATH").unwrap_or_default();
+    let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let fish = complete::which(&path, "fish");
+    let cwd = if cwd.is_empty() {
+        home.as_path()
+    } else {
+        Path::new(cwd)
     };
-    complete::shared_rest(word, &candidates)
+    let (start, _) = complete::last_word(line);
+    let word = &line[start..];
+    let mut found: Vec<Candidate> = candidates(line, cwd, &home, &path, fish.as_deref())
+        .into_iter()
+        .filter(|c| c.word.starts_with(word))
+        .collect();
+    if found.is_empty() && !word.is_empty() {
+        // Ask for everything at this place in the line, then keep the ones that fit loosely.
+        let dir_end = word.rfind('/').map_or(0, |i| i + 1);
+        let (head, typed) = (&line[..start + dir_end], &word[dir_end..]);
+        let mut scored: Vec<(i64, Candidate)> =
+            candidates(head, cwd, &home, &path, fish.as_deref())
+                .into_iter()
+                .filter_map(|c| {
+                    let name = &c.word[c.word.len().min(dir_end)..];
+                    kyko_core::fuzzy::score(typed, name).map(|s| (s, c))
+                })
+                .collect();
+        scored.sort_by_key(|s| std::cmp::Reverse(s.0));
+        found = scored.into_iter().map(|x| x.1).collect();
+    }
+    found.truncate(200);
+    found
 }
