@@ -18,7 +18,48 @@ pub struct Store {
 }
 
 fn git(args: &[&str]) -> Result<(), String> {
-    let out = Command::new("git")
+    run_git(Command::new("git"), args)
+}
+
+/// Whether `hauler track` is there (hauler 0.6.0+), so a clone can show in hauler's list.
+/// `KYKO_NO_HAULER=1` turns it off.
+fn hauler_tracks() -> bool {
+    static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *HAS.get_or_init(|| {
+        std::env::var_os("KYKO_NO_HAULER").is_none()
+            && Command::new("hauler")
+                .args(["track", "--help"])
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+    })
+}
+
+/// A clone that shows in hauler's list ("kyko via git", its size as progress) while it runs;
+/// pause and remove there stop or end git. Plain git when hauler isn't there.
+fn git_tracked(args: &[&str], url: &str, dir: &Path) -> Result<(), String> {
+    if !hauler_tracks() {
+        return git(args);
+    }
+    let parent = dir.parent().unwrap_or(dir);
+    let mut c = Command::new("hauler");
+    c.args([
+        "track", "run", "--from", "kyko", "--via", "git", "--url", url,
+    ])
+    .arg("--dir")
+    .arg(parent)
+    .arg("--name")
+    .arg(dir.file_name().unwrap_or_default())
+    .arg("--watch")
+    .arg(dir)
+    .args(["--", "git"]);
+    run_git(c, args)
+}
+
+fn run_git(mut cmd: Command, args: &[&str]) -> Result<(), String> {
+    let out = cmd
         .args([
             "-c",
             "http.lowSpeedLimit=1000",
@@ -100,7 +141,7 @@ impl Store {
                 args.extend(["--filter=blob:none", "--sparse"]);
             }
             args.extend([url.as_str(), d.as_str()]);
-            git(&args).map_err(|e| format!("{url}: {e}"))?;
+            git_tracked(&args, &url, &dir).map_err(|e| format!("{url}: {e}"))?;
             if !patterns.is_empty() {
                 let mut a = vec!["-C", d.as_str(), "sparse-checkout", "set", "--no-cone"];
                 a.extend(patterns.iter().map(String::as_str));

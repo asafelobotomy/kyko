@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-06
+
+### Added
+
+- **Plugin downloads show in hauler.** With hauler 0.6.0 or newer, the git clone that fetches a new plugin appears in hauler's list as "kyko via git", with the folder's size as progress, until it finishes. Pause there stops git, Resume continues it, and Remove ends it. Without hauler (or with `KYKO_NO_HAULER=1`) git runs as before.
+
 ## [1.7.1] - 2026-12-06
 
 ### Changed
