@@ -10,6 +10,7 @@ use crate::theme::{ThemeSource, builtin_keys};
 
 mod keys;
 mod pages;
+mod prompt;
 
 pub use pages::PAGES;
 
@@ -101,6 +102,8 @@ pub fn values_json(c: &Config) -> Json {
         "window.center_height_pct": w.center_height_pct,
         "window.dim_pct": w.dim_pct,
         "window.opacity_pct": w.opacity_pct,
+        "window.background_image": w.background_image.as_ref().map(|p| p.display().to_string()).unwrap_or_default(),
+        "window.background_image_pct": w.background_image_pct,
         "window.above_fullscreen": w.above_fullscreen,
         "window.hide_on_focus_loss": w.hide_on_focus_loss,
         "window.animations": w.animations,
@@ -124,6 +127,8 @@ pub fn values_json(c: &Config) -> Json {
         "terminal.edit_buttons": t.edit_buttons,
         "terminal.suggestions": t.suggestions,
         "terminal.highlight": t.highlight,
+        "terminal.failed_tint": t.failed_tint,
+        "terminal.cursor_trail": t.cursor_trail,
         "terminal.ligatures": t.ligatures,
         "terminal.shell_integration": t.shell_integration,
         "terminal.shell_extras": t.shell_extras,
@@ -140,6 +145,7 @@ pub fn values_json(c: &Config) -> Json {
     for a in Action::all().filter(|a| !matches!(a, Action::Tab(_))) {
         v[format!("keys.{}", a.key_name())] = json!(seq_text(c.keys.get(a)));
     }
+    prompt::values(&c.prompt, &mut v);
     v
 }
 

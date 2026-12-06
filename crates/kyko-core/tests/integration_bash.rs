@@ -22,7 +22,11 @@ fn run_with(input: &str, bashrc: &str, inherited: &[(&str, &str)]) -> String {
     let bin = dir.path().join("bin");
     std::fs::create_dir(&bin).unwrap();
     let stub = bin.join("kyko-prompt");
-    std::fs::write(&stub, "#!/bin/sh\nprintf 'KP[%s]' \"$*\"\n").unwrap();
+    std::fs::write(
+        &stub,
+        "#!/bin/sh\n[ \"$1\" = use ] && { echo \"${KYKO_TEST_USE:-auto}\"; exit 0; }\nprintf 'KP[%s]' \"$*\"\n",
+    )
+    .unwrap();
     std::fs::set_permissions(&stub, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     let p = plan("bash", &[], &scripts, &Host { zdotdir: None });
     let mut cmd = Command::new("bash");
@@ -105,6 +109,19 @@ fn bash_keeps_a_prompt_the_user_set() {
         out.contains("\x1b]133;A\x07"),
         "marks still emitted: {out:?}"
     );
+}
+
+#[test]
+fn bash_draws_over_the_users_prompt_when_told_to_always() {
+    let out = run_with(
+        "true\nexit\n",
+        "PS1='mine> '\n",
+        &[("KYKO_TEST_USE", "always")],
+    );
+    assert!(out.contains("KP[render --shell bash"), "{out:?}");
+    assert!(out.contains("--columns "), "{out:?}");
+    let off = run_with("true\nexit\n", "", &[("KYKO_TEST_USE", "off")]);
+    assert!(!off.contains("KP["), "{off:?}");
 }
 
 #[test]

@@ -1,7 +1,9 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Window
+import QtQuick.Dialogs
 import org.kyko.app
 
 // kyko's Preferences (spec 2.6): an ordinary window over config.toml. Every change is written at
@@ -34,6 +36,11 @@ Window {
     palette.highlightedText: bg
     palette.mid: Qt.rgba(fg.r, fg.g, fg.b, 0.35)
     palette.dark: Qt.rgba(fg.r, fg.g, fg.b, 0.5)
+    // The file dialog's bars and its picked row.
+    palette.light: Qt.lighter(bg, 1.5)
+    palette.midlight: Qt.lighter(bg, 1.3)
+    palette.alternateBase: Qt.lighter(bg, 1.15)
+    palette.placeholderText: Qt.rgba(fg.r, fg.g, fg.b, 0.6)
 
     // The settings pages, then Plugins (its own view, not a list of settings).
     property var pages: JSON.parse(ctl.prefsPages()).concat([{ id: "plugins", title: "Plugins", items: [] }])
@@ -45,6 +52,17 @@ Window {
 
     Controller { id: ctl }
     readonly property var controller: ctl
+
+    FileDialog {
+        id: themeFile
+        title: "A theme from kitty, Ghostty, Alacritty, Windows Terminal, iTerm2, base16 or Xresources"
+        currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
+        onAccepted: {
+            const why = ctl.importTheme(selectedFile.toString())
+            root.status = why
+            root.reload()
+        }
+    }
 
     function reload() {
         const v = JSON.parse(ctl.prefsValues())
@@ -127,6 +145,27 @@ Window {
                 radiusBase: root.radius
             }
 
+            // The Prompt page: how the prompt looks with what is set below, redrawn on each change.
+            Rectangle {
+                visible: root.pages[root.page].id === "prompt"
+                Layout.fillWidth: true
+                Layout.preferredHeight: visible ? promptPicture.implicitHeight + 24 : 0
+                radius: Math.round(root.radius * 0.6)
+                color: root.panel
+                Text {
+                    id: promptPicture
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.margins: 12
+                    textFormat: Text.RichText
+                    font.family: "monospace"
+                    font.pixelSize: 14
+                    lineHeight: 1.15
+                    text: root.vals && parent.visible ? ctl.promptPreview() : ""
+                }
+            }
+
             Flickable {
                 visible: !root.onPlugins
                 Layout.fillWidth: true
@@ -145,8 +184,9 @@ Window {
                             readonly property string key: modelData.key
                             readonly property var current: root.vals[key]
                             Layout.fillWidth: true
-                            // A fixed row height keeps the rows where the test clicks, whatever the font.
-                            Layout.preferredHeight: 40
+                            // A fixed row height keeps the rows where the test clicks, whatever the font;
+                            // a help text that wraps past two lines makes its row taller.
+                            Layout.preferredHeight: Math.max(40, implicitHeight)
                             spacing: 16
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -192,6 +232,12 @@ Window {
                     color: "#fb4934"
                     wrapMode: Text.Wrap
                     elide: Text.ElideRight
+                }
+                // Appearance: colours from another terminal's theme file.
+                Button {
+                    visible: root.pages[root.page].id === "appearance"
+                    text: "Import a theme file…"
+                    onClicked: themeFile.open()
                 }
                 Button {
                     visible: !root.onPlugins
@@ -245,7 +291,7 @@ Window {
             implicitWidth: 200
             text: item_.current
             // Empty follows the theme: show the font that is in use.
-            placeholderText: root.vals["terminal.font_now"] || ""
+            placeholderText: item_.key === "terminal.font" ? (root.vals["terminal.font_now"] || "") : ""
             placeholderTextColor: root.dim
             onEditingFinished: root.save(item_.key, text)
         }

@@ -33,6 +33,8 @@ impl Reader {
                 "center_height_pct",
                 "dim_pct",
                 "opacity_pct",
+                "background_image",
+                "background_image_pct",
                 "monitor",
                 "above_fullscreen",
                 "hide_on_focus_loss",
@@ -84,6 +86,17 @@ impl Reader {
             center_height_pct: self.int(&s, "center_height_pct", 20..=100, dw.center_height_pct),
             dim_pct: self.int(&s, "dim_pct", 0..=80, dw.dim_pct),
             opacity_pct: self.int(&s, "opacity_pct", 30..=100, dw.opacity_pct),
+            background_image: match self.string(&s, "background_image") {
+                None => dw.background_image.clone(),
+                Some("") => None,
+                Some(p) => Some(expand_home(p)),
+            },
+            background_image_pct: self.int(
+                &s,
+                "background_image_pct",
+                5..=100,
+                dw.background_image_pct,
+            ),
             monitor,
             above_fullscreen: self.bool(&s, "above_fullscreen", dw.above_fullscreen),
             hide_on_focus_loss: self.bool(&s, "hide_on_focus_loss", dw.hide_on_focus_loss),
@@ -132,6 +145,8 @@ impl Reader {
                 "edit_buttons",
                 "suggestions",
                 "highlight",
+                "failed_tint",
+                "cursor_trail",
                 "ligatures",
                 "shell_integration",
                 "shell_extras",
@@ -207,6 +222,8 @@ impl Reader {
             edit_buttons: self.bool(&s, "edit_buttons", dt.edit_buttons),
             suggestions: self.bool(&s, "suggestions", dt.suggestions),
             highlight: self.bool(&s, "highlight", dt.highlight),
+            failed_tint: self.bool(&s, "failed_tint", dt.failed_tint),
+            cursor_trail: self.bool(&s, "cursor_trail", dt.cursor_trail),
             ligatures: self.bool(&s, "ligatures", dt.ligatures),
             shell_integration: self.bool(&s, "shell_integration", dt.shell_integration),
             shell_extras: self.bool(&s, "shell_extras", dt.shell_extras),
@@ -274,6 +291,7 @@ impl Reader {
             sessions,
             keys,
             advanced,
+            prompt: self.prompt(root),
         }
     }
 
@@ -322,5 +340,13 @@ impl Reader {
             Some(_) => self.warn("theme.custom.ansi", "not an array"),
         }
         c
+    }
+}
+
+/// `~/x` as a path under $HOME; anything else as written.
+fn expand_home(p: &str) -> std::path::PathBuf {
+    match (p.strip_prefix("~/"), std::env::var_os("HOME")) {
+        (Some(rest), Some(home)) => std::path::Path::new(&home).join(rest),
+        _ => p.into(),
     }
 }

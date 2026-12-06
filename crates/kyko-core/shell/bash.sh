@@ -13,11 +13,14 @@ __kyko_loaded=1
 # prompt, so a prompt plugin (Starship) wins.
 [ -n "$KYKO_PLUGINS" ] && [ -r "$KYKO_PLUGINS/load.bash" ] && . "$KYKO_PLUGINS/load.bash"
 
-# kyko draws the prompt only when nothing set one of the user's own.
+# kyko draws the prompt when nothing set one of the user's own, or always when [prompt] use
+# says so (starship keeps its own either way).
 __kyko_draw=
-if [ "$KYKO_PROMPT" = 1 ] && [ "$PS1" = "$__kyko_ps1_system" ] && [ -z "$STARSHIP_SESSION_KEY" ] \
-    && command -v kyko-prompt >/dev/null; then
-    __kyko_draw=1
+if [ "$KYKO_PROMPT" = 1 ] && [ -z "$STARSHIP_SESSION_KEY" ] && command -v kyko-prompt >/dev/null; then
+    case "$(kyko-prompt use 2>/dev/null)" in
+        always) __kyko_draw=1 ;;
+        auto) [ "$PS1" = "$__kyko_ps1_system" ] && __kyko_draw=1 ;;
+    esac
 fi
 
 # $1 percent-encoded enough for an OSC parameter, into REPLY.
@@ -38,7 +41,7 @@ __kyko_precmd() {
     __kyko_ran= __kyko_t0=
     printf '\e]7;file://%s%s\a' "${HOSTNAME:-}" "$PWD"
     printf '\e]133;A\a'
-    [ -n "$__kyko_draw" ] && PS1="$(kyko-prompt render --shell bash --status "$s" --duration "$ms")"$'\001\e]133;B\a\002'
+    [ -n "$__kyko_draw" ] && PS1="$(kyko-prompt render --shell bash --status "$s" --duration "$ms" --columns "${COLUMNS:-80}")"$'\001\e]133;B\a\002'
     return $s
 }
 # Ends the prompt commands: what runs after it is the user's.

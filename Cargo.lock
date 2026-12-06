@@ -629,7 +629,7 @@ dependencies = [
 
 [[package]]
 name = "kyko"
-version = "1.4.3"
+version = "1.5.0"
 dependencies = [
  "clap",
  "cxx",
@@ -640,6 +640,7 @@ dependencies = [
  "kyko-diag",
  "kyko-hotkey",
  "kyko-link",
+ "kyko-prompt",
  "kyko-proto",
  "kyko-term",
  "libc",
@@ -650,7 +651,7 @@ dependencies = [
 
 [[package]]
 name = "kyko-core"
-version = "1.4.3"
+version = "1.5.0"
 dependencies = [
  "kyko-proto",
  "libc",
@@ -663,7 +664,7 @@ dependencies = [
 
 [[package]]
 name = "kyko-diag"
-version = "1.4.3"
+version = "1.5.0"
 dependencies = [
  "serde_json",
  "tracing",
@@ -672,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "kyko-hotkey"
-version = "1.4.3"
+version = "1.5.0"
 dependencies = [
  "kyko-core",
  "serde_json",
@@ -681,7 +682,7 @@ dependencies = [
 
 [[package]]
 name = "kyko-link"
-version = "1.4.3"
+version = "1.5.0"
 dependencies = [
  "kyko-proto",
  "kyko-term",
@@ -690,15 +691,18 @@ dependencies = [
 
 [[package]]
 name = "kyko-prompt"
-version = "1.4.3"
+version = "1.5.0"
+dependencies = [
+ "kyko-core",
+]
 
 [[package]]
 name = "kyko-proto"
-version = "1.4.3"
+version = "1.5.0"
 
 [[package]]
 name = "kyko-term"
-version = "1.4.3"
+version = "1.5.0"
 dependencies = [
  "alacritty_terminal",
  "miniz_oxide 0.9.1",
@@ -708,7 +712,7 @@ dependencies = [
 
 [[package]]
 name = "kykod"
-version = "1.4.3"
+version = "1.5.0"
 dependencies = [
  "clap",
  "kyko-diag",

@@ -7,6 +7,8 @@
 #include <QtCore/QPointer>
 #include <QtCore/QProcess>
 #include <QtCore/QTimer>
+#include <mutex>
+#include <vector>
 #include <QtGui/QFontMetricsF>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QClipboard>
@@ -100,9 +102,18 @@ void controller_layout_changed() {
         QMetaObject::invokeMethod(c, [c] { Q_EMIT c->layoutChanged(); }, Qt::QueuedConnection);
 }
 
+// Commands that came before the window existed: the D-Bus activation that starts the drop-down
+// delivers its Toggle (the first F12 after login) while QML is still loading. Kept, in order, and
+// sent once the Controller is made, so that first press shows the drop-down instead of vanishing.
+static std::mutex g_early_lock;
+static std::vector<int> g_early;
+
 void controller_send(int code) {
+    std::lock_guard<std::mutex> guard(g_early_lock);
     if (Controller* c = g_ctl)
         QMetaObject::invokeMethod(c, [c, code] { Q_EMIT c->command(code); }, Qt::QueuedConnection);
+    else
+        g_early.push_back(code);
 }
 
 void grid_reload_look() {
@@ -119,7 +130,13 @@ void grid_register() {
 }
 
 Controller::Controller(QObject* parent) : QObject(parent) {
-    g_ctl = this;
+    {
+        std::lock_guard<std::mutex> guard(g_early_lock);
+        g_ctl = this;
+        for (int code : g_early)
+            QMetaObject::invokeMethod(this, [this, code] { Q_EMIT command(code); }, Qt::QueuedConnection);
+        g_early.clear();
+    }
     // The last shell can end before the window exists: the quit it asked for is still owed.
     if (kyko_exit_status() >= 0)
         QMetaObject::invokeMethod(this, [this] { Q_EMIT command(3); }, Qt::QueuedConnection);
@@ -176,6 +193,11 @@ void Controller::search(int op, const QString& text) const {
 }
 QString Controller::prefsPages() const { return str(kyko_prefs_pages()); }
 QString Controller::prefsValues() const { return str(kyko_prefs_values()); }
+QString Controller::promptPreview() const { return str(kyko_prompt_preview()); }
+QString Controller::importTheme(const QString& path) const {
+    const QByteArray p = path.toUtf8();
+    return str(kyko_import_theme(rust::Str(p.data(), p.size())));
+}
 QString Controller::prefsSet(const QString& key, const QString& json) const {
     const std::string k = key.toStdString(), j = json.toStdString();
     return str(kyko_prefs_set(rust::Str(k.data(), k.size()), rust::Str(j.data(), j.size())));
@@ -201,6 +223,7 @@ int Controller::shotDelay() const {
     return ms > 0 ? ms : 1500;
 }
 QString Controller::fixedTitle() const { return str(kyko_fixed_title()); }
+QString Controller::backgroundImage() const { return str(kyko_background_image()); }
 void Controller::action(const QString& name) const {
     const std::string n = name.toStdString();
     kyko_action(rust::Str(n.data(), n.size()));

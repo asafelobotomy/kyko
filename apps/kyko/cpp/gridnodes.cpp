@@ -86,12 +86,13 @@ QSGGeometryNode* makeBgNode() {
 }
 
 void fillBg(QSGGeometryNode* node, const FfiCell* cells, const uint8_t* gutter, int cols, int rows, qreal cw,
-            qreal ch, qreal w, qreal h, int curX, int curY, quint32 curColor, uchar alpha) {
+            qreal ch, qreal w, qreal h, int curX, int curY, quint32 curColor, uchar alpha, uchar tint,
+            const Trail& trail) {
     const quint32 def = kyko_palette_bg();
-    int quads = 1 + (curX >= 0 ? 1 : 0);
+    const quint32 red = kyko_palette_gutter(3);
+    int quads = 1 + (curX >= 0 ? 1 : 0) + (trail.left > 0 ? TRAIL_STEPS : 0);
     for (int r = 0; r < rows; ++r)
-        if (gutter[r])
-            ++quads;
+        quads += (gutter[r] ? 1 : 0) + (tint && gutter[r] == 3 ? 1 : 0);
     for (int r = 0; r < rows; ++r) {
         const FfiCell* row = cells + size_t(r) * cols;
         for (int c = 0; c < cols;) {
@@ -106,20 +107,24 @@ void fillBg(QSGGeometryNode* node, const FfiCell* cells, const uint8_t* gutter, 
     QSGGeometry* g = node->geometry();
     g->allocate(quads * 6);
     auto* p = g->vertexDataAsColoredPoint2D();
-    // The default background, see-through by `window.opacity_pct` (premultiplied, as the vertex
-    // colour material expects); the cells a program coloured stay opaque.
-    {
-        const uchar r = uchar(((def >> 16) & 0xff) * alpha / 255), g = uchar(((def >> 8) & 0xff) * alpha / 255),
-                    b = uchar((def & 0xff) * alpha / 255);
-        const float fw = float(w), fh = float(h);
-        p[0].set(0, 0, r, g, b, alpha);
-        p[1].set(fw, 0, r, g, b, alpha);
-        p[2].set(0, fh, r, g, b, alpha);
-        p[3].set(fw, 0, r, g, b, alpha);
-        p[4].set(fw, fh, r, g, b, alpha);
-        p[5].set(0, fh, r, g, b, alpha);
-        p += 6;
-    }
+    // The default background, see-through by `window.opacity_pct`; the cells a program coloured
+    // stay opaque.
+    quad(p, 0, 0, float(w), float(h), def, alpha);
+    for (int r = 0; r < rows; ++r)
+        if (tint && gutter[r] == 3)
+            quad(p, 0, float(r * ch), float(w), float((r + 1) * ch), red, tint);
+    // The trail: cell-sized steps from where the cursor was, fainter the further back and older.
+    if (trail.left > 0)
+        for (int i = 0; i < TRAIL_STEPS; ++i) {
+            // Each step reaches the next, so a jump along a line leaves an unbroken streak.
+            const float k = float(i) / TRAIL_STEPS, k2 = float(i + 1) / TRAIL_STEPS;
+            const float xa = trail.x0 + (trail.x1 - trail.x0) * k, ya = trail.y0 + (trail.y1 - trail.y0) * k;
+            const float xb = trail.x0 + (trail.x1 - trail.x0) * k2, yb = trail.y0 + (trail.y1 - trail.y0) * k2;
+            const uchar a = uchar(std::clamp(110.0f * trail.left * (0.2f + 0.8f * k), 0.0f, 255.0f));
+            const float top = std::round(std::min(ya, yb)), bottom = std::round(std::max(ya, yb)) + 1;
+            quad(p, float(std::min(xa, xb) * cw), float(top * ch), float((std::max(xa, xb) + 1) * cw),
+                 float(bottom * ch), curColor, a);
+        }
     for (int r = 0; r < rows; ++r) {
         const FfiCell* row = cells + size_t(r) * cols;
         for (int c = 0; c < cols;) {

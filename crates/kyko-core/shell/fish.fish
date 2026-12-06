@@ -31,11 +31,23 @@ function __kyko_preexec --on-event fish_preexec
     test $__kyko_marks = 1; and printf '\e]133;C;cmdline_url=%s\a' (string escape --style=url -- "$argv[1]")
 end
 
-# kyko draws the prompt only when the user has no fish_prompt of their own.
+# kyko draws the prompt when the user has no fish_prompt of their own, or always when [prompt]
+# use says so (over a fish theme such as Tide; starship keeps its own).
 if test "$KYKO_PROMPT" = 1; and not set -q STARSHIP_SESSION_KEY; and type -q kyko-prompt
-    if string match -rq '^(/usr(/local)?/share/fish|-$|stdin$)' -- (functions --details fish_prompt)
+    set -l use (kyko-prompt use 2>/dev/null)
+    if test "$use" = always
+        or begin
+            test "$use" = auto
+            and string match -rq '^(/usr(/local)?/share/fish|-$|stdin$)' -- (functions --details fish_prompt)
+        end
         function fish_prompt
-            kyko-prompt render --shell fish --status $__kyko_status --duration $CMD_DURATION
+            kyko-prompt render --shell fish --status $__kyko_status --duration $CMD_DURATION --columns $COLUMNS
+        end
+        function fish_right_prompt
+            kyko-prompt render --shell fish --part right --status $__kyko_status --duration $CMD_DURATION --columns $COLUMNS
+        end
+        # A theme's mode indicator (Tide's, the default's) stays out of kyko's prompt.
+        function fish_mode_prompt
         end
     end
 end
