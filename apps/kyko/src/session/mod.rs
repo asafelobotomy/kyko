@@ -21,6 +21,7 @@ use crate::appearance::Look;
 
 mod apply;
 mod commands;
+pub mod complete;
 mod edit;
 mod handle;
 mod holder;
@@ -91,6 +92,8 @@ pub struct Shared {
     pub recent: Vec<String>,
     /// Command lines for suggestions as you type.
     pub history: suggest::History,
+    /// Files, folders, programs and flags for suggestions, when history has none.
+    pub completer: complete::Completer,
 }
 
 /// What the find bar asks of the focused pane's scrollback.

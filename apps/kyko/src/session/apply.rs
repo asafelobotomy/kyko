@@ -128,8 +128,14 @@ pub(crate) fn publish(
         let typed = suggestions.then(|| p.emulator().typed_input()).flatten();
         let suggest = typed.and_then(|t| {
             let sh = shared.lock().unwrap();
-            let rest = sh.history.suggest(&t.text)?;
-            Some((t.col, t.row, rest.to_string()))
+            let rest = match sh.history.suggest(&t.text) {
+                Some(r) => r.to_string(),
+                None => {
+                    let cwd = sh.cwds.get(&pane).map_or("", String::as_str);
+                    sh.completer.rest(cwd, &t.text)?
+                }
+            };
+            Some((t.col, t.row, rest))
         });
         let snapshot = p.emulator().snapshot(&colors.lock().unwrap());
         let frame = Frame {

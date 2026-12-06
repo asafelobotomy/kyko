@@ -217,6 +217,8 @@ impl<'a> Run<'a> {
                                 sh.recent.insert(0, c);
                             }
                             sh.recent.truncate(RECENT);
+                            // The command may have made or removed files.
+                            sh.completer.forget();
                         }
                         for f in finished {
                             if finish_worth_telling(l.notify_on_finish, l.notify_after, f.ran, seen)
