@@ -145,6 +145,12 @@ pub(crate) const KEYS: Page = Page {
             kind: Kind::Key,
         },
         Item {
+            key: "keys.complete_menu",
+            label: "Completion menu",
+            help: "At a prompt: what the word being typed could be (files, programs, subcommands, flags), each with what it is. Up and Down pick, Enter or Tab types it, Escape closes.",
+            kind: Kind::Key,
+        },
+        Item {
             key: "keys.command_palette",
             label: "Command palette",
             help: "Find any action, tab or recent command by typing part of its name.",

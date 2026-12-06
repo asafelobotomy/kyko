@@ -160,7 +160,13 @@ pub const PAGES: &[Page] = &[
             Item {
                 key: "terminal.suggestions",
                 label: "Suggest commands as you type",
-                help: "Shows the rest of a command you ran before in grey; Right or End takes it, Ctrl+Right one word. Off where the shell suggests already (fish, zsh with its plugin).",
+                help: "Shows the rest of a command you ran before in grey, or else of the file, program or option being typed; Right or End takes it, Ctrl+Right one word. Off where the shell suggests already (fish, zsh with its plugin).",
+                kind: Kind::Bool,
+            },
+            Item {
+                key: "terminal.highlight",
+                label: "Colour the command line",
+                help: "While you type: the command green when it can run and red when nothing has that name, options and quoted text in their own colours, and files that exist underlined. Only where the shell leaves the line plain.",
                 kind: Kind::Bool,
             },
             Item {

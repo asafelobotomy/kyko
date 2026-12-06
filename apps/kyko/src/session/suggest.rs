@@ -3,7 +3,7 @@
 //! command lines come from what the shells report as they run them (OSC 133;C) and, from the
 //! start, from the shells' own history files.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// How many command lines are kept.
@@ -15,18 +15,35 @@ const READ_TAIL: u64 = 1 << 20;
 #[derive(Default)]
 pub struct History {
     items: Vec<String>,
+    /// The folder each command line was last run in (only those run in kyko).
+    dirs: HashMap<String, String>,
 }
 
 impl History {
-    /// A command line just run: it becomes the newest.
-    pub fn add(&mut self, command: &str) {
+    /// A command line just run in `dir`: it becomes the newest. One that failed is not added
+    /// (so a typo is never suggested), but one that worked before stays where it is.
+    pub fn add(&mut self, command: &str, dir: Option<&str>, ok: bool) {
         let c = command.trim_end();
-        if c.trim().is_empty() || c.contains('\n') {
+        if c.trim().is_empty() || c.contains('\n') || !ok {
             return;
         }
         self.items.retain(|x| x != c);
         self.items.insert(0, c.to_string());
-        self.items.truncate(KEEP);
+        if let Some(d) = dir {
+            self.dirs.insert(c.to_string(), d.to_string());
+        }
+        if self.items.len() > KEEP {
+            for gone in self.items.drain(KEEP..) {
+                self.dirs.remove(&gone);
+            }
+        }
+    }
+
+    /// True when a command line starting with the command `name` was run.
+    pub fn ran(&self, name: &str) -> bool {
+        self.items
+            .iter()
+            .any(|c| c.split_whitespace().next() == Some(name))
     }
 
     /// Older command lines (newest first), after the ones already kept.
@@ -42,15 +59,24 @@ impl History {
         }
     }
 
-    /// What to draw after `typed`: the rest of the newest command line that starts with it.
-    pub fn suggest(&self, typed: &str) -> Option<&str> {
+    /// What to draw after `typed` in folder `dir`: the rest of the newest command line that
+    /// starts with it and was run in that folder, else of the newest one run anywhere.
+    pub fn suggest(&self, typed: &str, dir: Option<&str>) -> Option<&str> {
         if typed.trim().is_empty() {
             return None;
         }
-        self.items
+        let mut matches = self
+            .items
             .iter()
-            .find(|c| c.len() > typed.len() && c.starts_with(typed))
-            .map(|c| &c[typed.len()..])
+            .filter(|c| c.len() > typed.len() && c.starts_with(typed));
+        let newest = matches.next()?;
+        let here = |c: &&String| dir.is_some() && self.dirs.get(*c).map(String::as_str) == dir;
+        let pick = if here(&newest) {
+            newest
+        } else {
+            matches.find(here).unwrap_or(newest)
+        };
+        Some(&pick[typed.len()..])
     }
 }
 
@@ -150,21 +176,44 @@ mod tests {
     fn the_newest_match_wins_and_exact_matches_are_skipped() {
         let mut h = History::default();
         h.add_older(vec!["git status".into(), "git stash".into(), "ls".into()]);
-        assert_eq!(h.suggest("git st"), Some("atus"));
-        h.add("git stash pop");
-        assert_eq!(h.suggest("git st"), Some("ash pop"));
-        assert_eq!(h.suggest("ls"), None);
-        assert_eq!(h.suggest("  "), None);
-        assert_eq!(h.suggest("cargo"), None);
+        assert_eq!(h.suggest("git st", None), Some("atus"));
+        h.add("git stash pop", None, true);
+        assert_eq!(h.suggest("git st", None), Some("ash pop"));
+        assert_eq!(h.suggest("ls", None), None);
+        assert_eq!(h.suggest("  ", None), None);
+        assert_eq!(h.suggest("cargo", None), None);
+    }
+
+    #[test]
+    fn the_newest_match_run_in_this_folder_comes_first() {
+        let mut h = History::default();
+        h.add("make test", Some("/src/a"), true);
+        h.add("make install", Some("/src/b"), true);
+        assert_eq!(h.suggest("make ", Some("/src/a")), Some("test"));
+        assert_eq!(h.suggest("make ", Some("/src/b")), Some("install"));
+        assert_eq!(h.suggest("make ", Some("/elsewhere")), Some("install"));
+        assert_eq!(h.suggest("make ", None), Some("install"));
+    }
+
+    #[test]
+    fn failed_commands_are_not_suggested_but_good_ones_stay() {
+        let mut h = History::default();
+        h.add("gti status", None, false);
+        assert_eq!(h.suggest("gti", None), None);
+        h.add("cargo build", None, true);
+        h.add("cargo bench", None, true);
+        h.add("cargo build", None, false);
+        assert_eq!(h.suggest("cargo b", None), Some("ench"));
+        assert!(h.ran("cargo") && !h.ran("gti") && !h.ran("carg"));
     }
 
     #[test]
     fn commands_of_several_lines_are_not_kept() {
         let mut h = History::default();
-        h.add("for x in a\ndo echo; done");
+        h.add("for x in a\ndo echo; done", None, true);
         h.add_older(vec!["echo a\nb".into()]);
-        assert_eq!(h.suggest("e"), None);
-        assert_eq!(h.suggest("f"), None);
+        assert_eq!(h.suggest("e", None), None);
+        assert_eq!(h.suggest("f", None), None);
     }
 
     #[test]

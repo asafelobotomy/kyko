@@ -94,10 +94,17 @@ Item {
             ws.radius = ws.ctl.setting("radius")
             ws.editButtons = ws.ctl.setting("edit_buttons") === 1
         }
-        // 10: open the export box; 11: the edit menu over the focused pane (Menu key).
+        // 10: open the export box; 11: the edit menu over the focused pane (Menu key); 12: the
+        // completion menu under the focused pane's cursor (Ctrl+Space).
         function onCommand(code) {
             if (code === 10) exportBox.show()
             else if (code === 11) editMenu.openAt(area.x + area.width / 3, area.y + area.height / 3)
+            else if (code === 12) {
+                for (var i = 0; i < panes.count; ++i) {
+                    var it = panes.itemAt(i)
+                    if (it && it.isFocused) completeMenu.openAt(it.gridItem)
+                }
+            }
         }
         function onToast(text) { ws.toast(text) }
     }
@@ -285,6 +292,12 @@ Item {
     // Right click: cut, copy, paste, select all, copy all, export and find.
     EditMenu {
         id: editMenu
+        host: ws
+    }
+
+    // Ctrl+Space at a prompt: what the word being typed could be.
+    CompleteMenu {
+        id: completeMenu
         host: ws
     }
 

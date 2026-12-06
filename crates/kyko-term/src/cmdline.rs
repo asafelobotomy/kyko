@@ -18,6 +18,9 @@ pub struct Typed {
     /// The cursor's cell in the view, where the rest of a suggestion is drawn from.
     pub col: u16,
     pub row: u16,
+    /// The cell the command line starts at (what is typed may wrap onto further rows).
+    pub start_col: u16,
+    pub start_row: u16,
 }
 
 impl Emulator {
@@ -143,6 +146,8 @@ impl Emulator {
             text,
             col: u16::try_from(cursor.column.0).ok()?,
             row: u16::try_from(cursor.line.0).ok()?,
+            start_col: u16::try_from(b.start.1).ok()?,
+            start_row: u16::try_from(b.start.0).ok()?,
         })
     }
 

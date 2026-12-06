@@ -163,6 +163,36 @@ pub(crate) fn draw_suggestion(
     }
 }
 
+/// Colours over what is typed, the way fish colours its command line, only on cells the shell
+/// left in the plain colour (a shell that colours its own line keeps its colours).
+pub(crate) fn draw_marks(
+    marks: &[(u16, u16, kyko_core::highlight::Kind)],
+    cols: u16,
+    out: &mut [ffi::FfiCell],
+) {
+    use kyko_core::highlight::Kind;
+    let l = look();
+    let ansi = &l.colors.ansi;
+    for &(col, row, kind) in marks {
+        let i = usize::from(row) * usize::from(cols) + usize::from(col);
+        let Some(cell) = out.get_mut(i) else { continue };
+        if cell.fg != l.colors.fg {
+            continue;
+        }
+        match kind {
+            Kind::Command => cell.fg = ansi[2],
+            Kind::Unknown => cell.fg = ansi[1],
+            Kind::Option => cell.fg = ansi[6],
+            Kind::Quoted => cell.fg = ansi[3],
+            Kind::Operator => cell.fg = ansi[5],
+            Kind::Path => {
+                cell.underline = kyko_term::UL_SINGLE;
+                cell.underline_color = 0;
+            }
+        }
+    }
+}
+
 /// East Asian wide characters and emoji, roughly: enough to stop a suggestion before one.
 fn unicode_wide(ch: char) -> bool {
     matches!(u32::from(ch),

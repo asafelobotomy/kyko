@@ -21,6 +21,7 @@ use crate::appearance::Look;
 
 mod apply;
 mod commands;
+pub mod complete;
 mod edit;
 mod handle;
 mod holder;
@@ -29,6 +30,7 @@ mod notify;
 mod remote;
 mod run;
 pub mod suggest;
+pub mod typing;
 mod workspace;
 
 use apply::*;
@@ -66,6 +68,10 @@ pub struct Frame {
     pub alt_screen: bool,
     /// A suggestion drawn after what is typed: its first cell (column, row) and the text.
     pub suggest: Option<(u16, u16, String)>,
+    /// Cells of what is typed to colour: column, row and what the text there is.
+    pub marks: Vec<(u16, u16, kyko_core::highlight::Kind)>,
+    /// What is typed at the prompt, when the cursor is at its end (the completion menu reads it).
+    pub typed: Option<kyko_term::Typed>,
 }
 
 /// What the window reads: the panes' frames and the tab layout.
@@ -91,6 +97,8 @@ pub struct Shared {
     pub recent: Vec<String>,
     /// Command lines for suggestions as you type.
     pub history: suggest::History,
+    /// Files, folders, programs and flags for suggestions, when history has none.
+    pub completer: complete::Completer,
 }
 
 /// What the find bar asks of the focused pane's scrollback.
