@@ -1,4 +1,4 @@
-// uq-consts 1.1.0
+// uq-consts 1.2.0
 // The base of a uQ native app's QML Theme singleton. Generated from uQ's
 // native/uq-consts/consts.toml by gen.py: vendor it unchanged next to your Theme.qml and
 // register it in the same QML module. Then Theme.qml is:

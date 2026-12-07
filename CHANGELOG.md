@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **kyko's page in uQ Settings opens again.** Since 1.7.0 it failed to load because of its
+  "Choose plugins in kyko" button. A change kyko refuses now keeps saying why instead of the
+  message vanishing straight away.
+
+### Changed
+
+- uQ's shared kits are current: uq-theme 1.2.0 and uq-consts 1.2.0 (inside a Flatpak, uQ's theme
+  is read from the host, where uQ writes it). CI now tests the Settings page.
+
 ### Security
 
 - **serde_json 1.0.157** (RUSTSEC-2026-0649, RUSTSEC-2026-0650): a `RawValue` read from a `Map` is checked to be valid JSON, and nested `RawValue` input can no longer overflow the stack.

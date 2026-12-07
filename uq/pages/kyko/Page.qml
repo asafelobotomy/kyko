@@ -1,6 +1,7 @@
 // kyko's page in uQ Settings: the drop-down terminal's position, size, dim and behaviour. Reads
 // and writes go through `kyko config` (page.toml); the running drop-down follows its config file.
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
 import "logic.js" as Logic
@@ -27,8 +28,13 @@ SettingsPage {
 
     function set(key, value) {
         page.ctx.command.run("set", [key, String(value)], function (result) {
-            page.problem = Logic.problemOf(result);
-            page.ctx.command.run("config", [], page.show);
+            const refused = Logic.problemOf(result);
+            page.problem = refused;
+            page.ctx.command.run("config", [], function (config) {
+                page.show(config);
+                if (refused !== "")
+                    page.problem = refused;
+            });
         });
     }
 
@@ -198,7 +204,7 @@ SettingsPage {
                 text: "No plugins yet."
                 opacity: 0.8
             }
-            Button {
+            QQC2.Button {
                 text: "Choose plugins in kyko"
                 onClicked: page.ctx.openApp("org.kyko.Kyko.Plugins.desktop")
             }
