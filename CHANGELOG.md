@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-07
+
 ### Fixed
 
 - **kyko's page in uQ Settings opens again.** Since 1.7.0 it failed to load because of its
