@@ -15,6 +15,8 @@ for t in tests/shell/*.sh; do bash "$t"; done   # version_test.sh, release_neede
 scripts/build-local-pkg.sh                      # packs HEAD with git archive, runs makepkg; output in target/pkg/
 ```
 
+- The `uq` job checks the uQ Settings page (`uq/pages/kyko/`) with uQ's shared `app-page-check.yml`: `node --test 'tests/uq/*.test.mjs'`, `QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen qmltestrunner -import tests/uq/stub -input tests/uq`, and `uqctl integrations check --no-programs uq/`. `tests/uq/` is uQ's uq-pagetest kit (pinned in `uq/native.toml`) plus kyko's own `tst_page.qml` and `page.test.mjs`.
+
 - `KYKO_RANDOM_CASES=<n>` changes how many cases kyko-core's random session tests run. `kyko-core` tests are built at `opt-level = 2` (root `Cargo.toml`) because unoptimised they take half a minute; don't remove that.
 - `cargo test -p kykod --test modes_bench -- --ignored --nocapture` prints throughput. It is a measurement, not a pass/fail check.
 - `scripts/build-local-pkg.sh` builds HEAD only. Uncommitted changes are not in the package.

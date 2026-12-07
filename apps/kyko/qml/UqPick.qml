@@ -1,4 +1,4 @@
-// uq-consts 1.1.0
+// uq-consts 1.2.0
 // The one look for a choice in a menu, list, tab row or picker, in uQ's shell and its apps.
 // Generated from uQ's native/uq-consts/consts.toml by gen.py: vendor it unchanged next to
 // your Theme.qml (a UqThemeBase) and register it in the same QML module.
