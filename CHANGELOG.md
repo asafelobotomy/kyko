@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-09
+
 ### Added
 
 - **Tabs show where you are.** A tab whose shell is running an administrator session (`sudo`, `run0`, `su`, `doas`, `pkexec`) gets a red edge, and one connected to another computer (`ssh`, `mosh`) a blue edge, so you don't type into the wrong one. Idea from Linux Mint 27's new terminal.
