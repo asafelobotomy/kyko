@@ -40,6 +40,29 @@ Item {
                 radius: bar.host.r(0.8)
                 color: active ? bar.host.accent : (hover.hovered ? Qt.rgba(bar.host.fg.r, bar.host.fg.g, bar.host.fg.b, 0.2) : bar.host.dim)
 
+                // What runs in the tab's focused pane: an administrator session (sudo, run0, su,
+                // doas, pkexec) wears a red edge and a remote one (ssh, mosh) a blue edge, so
+                // neither is typed into by mistake.
+                readonly property string kind: {
+                    var p = tab ? tab.program : ""
+                    if (["sudo", "su", "run0", "doas", "pkexec"].indexOf(p) >= 0) return "root"
+                    if (["ssh", "mosh-client", "autossh", "et"].indexOf(p) >= 0) return "remote"
+                    return ""
+                }
+                Accessible.name: (tab ? tab.name : "") + (kind === "root" ? ", administrator" : kind === "remote" ? ", remote" : "")
+                Rectangle {
+                    objectName: "tabKindEdge"
+                    visible: pill.kind !== ""
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: pill.radius / 2
+                    anchors.rightMargin: pill.radius / 2
+                    height: 3
+                    radius: 1.5
+                    color: pill.kind === "root" ? "#e5534b" : "#539bf5"
+                }
+
                 property bool editing: false
                 function edit() {
                     editing = true

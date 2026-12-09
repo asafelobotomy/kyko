@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tabs show where you are.** A tab whose shell is running an administrator session (`sudo`, `run0`, `su`, `doas`, `pkexec`) gets a red edge, and one connected to another computer (`ssh`, `mosh`) a blue edge, so you don't type into the wrong one. Idea from Linux Mint 27's new terminal.
 - **A plugin update says what changed.** Plugins run in your shell, so `kyko plugins update` (and Update on the Plugins page) now names each plugin that moved, the commit it came from and went to, and the files that differ. `kyko plugins update --check` looks without changing anything. (Security audit 2026-12-09.)
 
 ## [1.8.1] - 2026-12-07
