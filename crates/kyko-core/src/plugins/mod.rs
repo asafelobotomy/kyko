@@ -24,6 +24,8 @@ pub mod translate;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod update_tests;
 
 use std::ffi::OsString;
 use std::path::PathBuf;

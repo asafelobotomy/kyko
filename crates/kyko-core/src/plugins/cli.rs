@@ -4,11 +4,13 @@ use super::source::Source;
 use super::store::Store;
 use super::{catalog, report};
 
-pub const USAGE: &str = "usage: kyko plugins [list|catalog|add SOURCE…|remove ID|on ID|off ID|up ID|down ID|update|refresh] [--json]
+pub const USAGE: &str = "usage: kyko plugins [list|catalog|add SOURCE…|remove ID|on ID|off ID|up ID|down ID|update [--check]|refresh] [--json]
 
 SOURCE is omz:NAME (oh-my-zsh), owner/repo[/path] (GitHub, as Fisher and zinit name them),
 a git address, a folder, or tool:NAME. Plugins load in every shell kyko starts: as written in
-their own shell, and carried over (aliases, settings, commands) to the others.";
+their own shell, and carried over (aliases, settings, commands) to the others.
+update says which commit each plugin moved from and to and which files differ;
+update --check looks without changing anything.";
 
 /// Runs one `kyko plugins` command. Answers the exit status and what to print.
 pub fn run(args: &[String], shell: &str) -> (u8, String) {
@@ -30,7 +32,8 @@ pub fn run(args: &[String], shell: &str) -> (u8, String) {
         "catalog" => return list(&store, shell, true),
         "add" if !rest.is_empty() => add(&store, rest),
         "remove" | "on" | "off" | "up" | "down" if rest.len() == 1 => change(&store, cmd, rest[0]),
-        "update" => update(&store),
+        "update" if rest.is_empty() => update(&store, true),
+        "update" if rest == ["--check"] => update(&store, false),
         "help" | "--help" | "-h" => return (0, USAGE.into()),
         _ => return (2, USAGE.into()),
     };
@@ -141,12 +144,22 @@ fn change(store: &Store, cmd: &str, id: &str) -> Result<String, String> {
     Ok(format!("{id}: done; new tabs see the change"))
 }
 
-fn update(store: &Store) -> Result<String, String> {
+fn update(store: &Store, apply: bool) -> Result<String, String> {
     let list = store.list()?;
-    let errors = store.update(&list);
-    store.write(&list)?;
-    match errors.is_empty() {
-        true => Ok("up to date; new tabs load the new versions".into()),
-        false => Err(errors.join("; ")),
+    let (changes, errors) = store.update(&list, apply);
+    if apply {
+        store.write(&list)?;
     }
+    if !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    let lines: Vec<String> = changes.iter().map(|c| c.line()).collect();
+    Ok(match (apply, lines.is_empty()) {
+        (_, true) => "up to date".into(),
+        (true, false) => format!(
+            "updated {}; new tabs load the new versions",
+            lines.join("; ")
+        ),
+        (false, false) => format!("an update would change {}", lines.join("; ")),
+    })
 }
