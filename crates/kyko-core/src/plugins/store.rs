@@ -83,6 +83,57 @@ fn run_git(mut cmd: Command, args: &[&str]) -> Result<(), String> {
     Err(line.trim().trim_start_matches("fatal: ").to_string())
 }
 
+/// What a plain git command prints, or nothing when it fails.
+fn git_out(args: &[&str]) -> Option<String> {
+    let out = Command::new("git")
+        .args(args)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// One repository an update moved (or, for a check, would move): plugins run in the shell,
+/// so an update says which commit each came from and went to, and which files differ.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Change {
+    pub name: String,
+    pub from: String,
+    pub to: String,
+    pub files: Vec<String>,
+}
+
+impl Change {
+    /// `zsh-autosuggestions a1b2c3d → d4e5f6a (2 files: a.zsh, b.zsh)`.
+    pub fn line(&self) -> String {
+        let short = |c: &str| c.chars().take(7).collect::<String>();
+        let mut names = self
+            .files
+            .iter()
+            .take(5)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        if self.files.len() > 5 {
+            names.push_str(", …");
+        }
+        let files = match self.files.len() {
+            0 => String::new(),
+            1 => format!(" (1 file: {names})"),
+            n => format!(" ({n} files: {names})"),
+        };
+        format!(
+            "{} {} → {}{files}",
+            self.name,
+            short(&self.from),
+            short(&self.to)
+        )
+    }
+}
+
 fn write_if_changed(path: &Path, text: &str) -> std::io::Result<()> {
     if std::fs::read_to_string(path).ok().as_deref() == Some(text) {
         return Ok(());
@@ -158,8 +209,9 @@ impl Store {
         }
     }
 
-    /// Brings every repository in the list up to date.
-    pub fn update(&self, list: &List) -> Vec<String> {
+    /// Brings every repository in the list up to date, and says what moved. With `apply`
+    /// false it only looks: the new commits are fetched and compared, nothing is switched.
+    pub fn update(&self, list: &List, apply: bool) -> (Vec<Change>, Vec<String>) {
         let mut dirs: Vec<PathBuf> = list
             .plugins
             .iter()
@@ -168,16 +220,37 @@ impl Store {
         dirs.sort();
         dirs.dedup();
         let mut errors = Vec::new();
+        let mut changes = Vec::new();
         for d in dirs {
             let s = d.to_string_lossy();
-            let r = git(&["-C", &s, "fetch", "-q", "--depth", "1", "origin", "HEAD"])
-                .and_then(|_| git(&["-C", &s, "reset", "-q", "--hard", "FETCH_HEAD"]));
-            if let Err(e) = r {
-                errors.push(format!(
-                    "{}: {e}",
-                    d.file_name().unwrap_or_default().to_string_lossy()
-                ));
+            let name = d
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            let from = git_out(&["-C", &s, "rev-parse", "HEAD"]).unwrap_or_default();
+            if let Err(e) = git(&["-C", &s, "fetch", "-q", "--depth", "1", "origin", "HEAD"]) {
+                errors.push(format!("{name}: {e}"));
+                continue;
             }
+            let to = git_out(&["-C", &s, "rev-parse", "FETCH_HEAD"]).unwrap_or_default();
+            if !from.is_empty() && !to.is_empty() && from != to {
+                let files = git_out(&["-C", &s, "diff", "--name-only", &from, &to])
+                    .map(|t| t.lines().map(str::to_string).collect())
+                    .unwrap_or_default();
+                changes.push(Change {
+                    name: name.clone(),
+                    from,
+                    to,
+                    files,
+                });
+            }
+            if apply && let Err(e) = git(&["-C", &s, "reset", "-q", "--hard", "FETCH_HEAD"]) {
+                errors.push(format!("{name}: {e}"));
+            }
+        }
+        if !apply {
+            return (changes, errors);
         }
         // Fetches what is missing: a plugin added to plugins.toml by hand, a path newly needed.
         for e in &list.plugins {
@@ -187,7 +260,7 @@ impl Store {
                 errors.push(err);
             }
         }
-        errors
+        (changes, errors)
     }
 
     /// Deletes a removed plugin's clone, unless another plugin in `list` shares it.
