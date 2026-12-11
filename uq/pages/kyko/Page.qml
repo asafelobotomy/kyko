@@ -52,11 +52,19 @@ SettingsPage {
         }
     }
 
+    headerItems: [
+        QQC2.Button {
+            text: "Open kyko"
+            onClicked: page.ctx.openApp("org.kyko.Kyko.desktop")
+        }
+    ]
+
     banners: [
         ErrorCard {
             visible: page.problem !== ""
             title: "kyko's settings"
             detail: page.problem
+            Layout.fillWidth: true
         }
     ]
 
@@ -70,6 +78,7 @@ SettingsPage {
             help: "F12 shows and hides it; change the key in Shortcuts."
 
             SettingRow {
+                iconName: "transform-move"
                 settingId: "position"
                 label: "Comes from"
                 highlight: page.highlight
@@ -83,6 +92,7 @@ SettingsPage {
                 }
             }
             SettingRow {
+                iconName: "draw-rectangle"
                 settingId: "shape"
                 label: "Shape"
                 highlight: page.highlight
@@ -96,6 +106,7 @@ SettingsPage {
                 }
             }
             ValueSlider {
+                iconName: "zoom-fit-width"
                 settingId: "size"
                 label: "Width"
                 from: 20
@@ -110,6 +121,7 @@ SettingsPage {
                 }
             }
             ValueSlider {
+                iconName: "zoom-fit-height"
                 label: "Height"
                 from: 20
                 to: 100
@@ -135,6 +147,7 @@ SettingsPage {
             iconName: "preferences-desktop"
 
             ValueSlider {
+                iconName: "contrast"
                 settingId: "dim"
                 label: "Dim the screen behind"
                 from: 0
@@ -149,6 +162,7 @@ SettingsPage {
                 }
             }
             SwitchRow {
+                iconName: "window-minimize"
                 settingId: "behaviour"
                 label: "Hide when it loses focus"
                 highlight: page.highlight
@@ -159,6 +173,7 @@ SettingsPage {
                 }
             }
             SwitchRow {
+                iconName: "view-fullscreen"
                 label: "Show over full-screen windows"
                 enabled: page.values !== null
                 value: page.values ? page.values["window.above_fullscreen"] === true : true
@@ -167,6 +182,7 @@ SettingsPage {
                 }
             }
             SwitchRow {
+                iconName: "media-playback-start"
                 label: "Slide in and out"
                 enabled: page.values !== null
                 value: page.values ? page.values["window.animations"] === true : true
@@ -189,6 +205,7 @@ SettingsPage {
             Repeater {
                 model: page.plugins ? page.plugins.plugins : []
                 delegate: SettingRow {
+                    iconName: "plugins"
                     required property var modelData
                     settingId: "plugins"
                     label: modelData.name
