@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Settings page looks like uQ's own.** Every setting row has an icon, and an "Open kyko" button sits in the page header. The page test stubs move to uq-pagetest 1.1.0, whose SettingRow takes iconName.
+
 ## [1.9.0] - 2026-12-09
 
 ### Added
@@ -107,7 +109,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The package depends on `hicolor-icon-theme`, whose folders kyko's icon is installed into.
 - `kyko-bin` keeps its licence under `/usr/share/licenses/kyko-bin` (uQ's shared -bin
   packaging).
-
 
 ## [1.4.1] - 2026-12-04
 
