@@ -29,11 +29,11 @@ Rectangle {
         color: chip.selected ? chip.bg : chip.fg
         font.pixelSize: chip.small ? 12 : 13
     }
-    MouseArea {
+    // Tab reaches it, Return or Space picks it.
+    UqTapArea {
         id: mouse
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: chip.clicked()
+        name: chip.text
+        onActivated: chip.clicked()
     }
 }

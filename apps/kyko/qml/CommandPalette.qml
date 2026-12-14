@@ -94,6 +94,7 @@ Rectangle {
                     font.pixelSize: 12
                     text: parent.modelData.hint
                 }
+// uq-nav: Up/Down and Return pick an entry (Keys on the field above)
                 MouseArea {
                     anchors.fill: parent
                     onClicked: { palette.current = parent.index; palette.finish(true) }

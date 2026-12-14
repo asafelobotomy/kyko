@@ -40,6 +40,7 @@ Row {
                 color: edits.host.fg
                 size: 16
             }
+// uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: each edit button has its own (Copy, Paste, Cut, Copy all, Export; Preferences › Keys), and the command palette runs any of them
             MouseArea {
                 anchors.fill: parent
                 onClicked: {

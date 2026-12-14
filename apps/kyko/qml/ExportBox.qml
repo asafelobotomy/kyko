@@ -113,6 +113,7 @@ Rectangle {
                         font.pixelSize: 13
                         text: parent.modelData.label
                     }
+// uq-nav: Return saves, Escape cancels (Keys above)
                     MouseArea {
                         anchors.fill: parent
                         onClicked: parent.modelData.yes ? box.save() : box.cancel()

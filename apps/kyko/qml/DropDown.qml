@@ -252,6 +252,7 @@ Window {
         opacity: root.dimT * root.dimPct / 100
         visible: opacity > 0
 
+// uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: "Show or hide kyko" (F12) hides the drop-down
         MouseArea {
             anchors.fill: parent
             enabled: root.dimmed && root.shown

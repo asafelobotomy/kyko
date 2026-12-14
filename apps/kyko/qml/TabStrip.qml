@@ -104,6 +104,7 @@ Item {
                     font.pixelSize: 13
                     text: (pill.index + 1) + "  " + (pill.tab ? pill.tab.name : "")
                 }
+// uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: Previous tab / Next tab, and Close pane
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
@@ -125,6 +126,7 @@ Item {
                     color: pill.active ? bar.host.bg : bar.host.fg
                     font.pixelSize: 15
                     text: "×"
+// uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: Close pane
                     MouseArea {
                         anchors.fill: parent
                         anchors.margins: -5
@@ -192,6 +194,7 @@ Item {
                     font.pixelSize: 18
                     text: "+"
                 }
+// uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: New tab, Split side by side, Split top and bottom
                 MouseArea {
                     anchors.fill: parent
                     onClicked: {

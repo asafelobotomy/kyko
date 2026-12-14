@@ -106,7 +106,7 @@ Window {
                         color: root.page === index ? root.bg : root.fg
                         font.pixelSize: 14
                     }
-                    MouseArea { anchors.fill: parent; onClicked: root.page = index }
+                    UqTapArea { anchors.fill: parent; name: modelData.title; onActivated: root.page = index }
                 }
             }
         }

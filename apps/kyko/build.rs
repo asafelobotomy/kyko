@@ -105,6 +105,9 @@ fn main() {
         QmlFile::from("qml/UqThemeBase.qml"),
         QmlFile::from("qml/UqPick.qml"),
         QmlFile::from("qml/UqCopy.qml"),
+        // uQ's uq-nav kit: every click has a keyboard path.
+        QmlFile::from("qml/UqFocusRing.qml"),
+        QmlFile::from("qml/UqTapArea.qml"),
     ]))
     .qt_module("Gui")
     .qt_module("Quick")
