@@ -102,6 +102,7 @@ Rectangle {
                         text: modelData.name
                     }
                 }
+// uq-nav: Up/Down and Return pick a character (Keys on the field above)
                 MouseArea {
                     anchors.fill: parent
                     onClicked: { picker.current = index; picker.finish(true) }

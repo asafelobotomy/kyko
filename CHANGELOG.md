@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-14
+
+- **Every click has a keyboard path** in the Preferences window: Tab reaches the page list and the Plugins page's tabs and filters, Return or Space picks one, with uQ's focus ring. A controller does the same through uQ (it turns the d-pad, A and the shoulder buttons into arrows, Return and Tab).
+- CI: uQ's uq-nav kit (`scripts/check-uq-nav.sh`) fails the build on a click target the keyboard can't reach. In the terminal window Tab belongs to the shell, so each of its click targets is marked with kyko's own shortcut for it.
+
 ## [1.9.1] - 2026-12-11
 
 - **Settings page looks like uQ's own.** Every setting row has an icon, and an "Open kyko" button sits in the page header. The page test stubs move to uq-pagetest 1.1.0, whose SettingRow takes iconName.

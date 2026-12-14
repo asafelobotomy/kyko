@@ -220,6 +220,7 @@ Item {
                               : cell.info.state === "failed" ? "Could not start: " + cell.info.message
                               : "Session ended (click to close)"
                     }
+// uq-nav: any key on a pane that has ended closes it (kyko-core session/close.rs)
                     MouseArea {
                         anchors.fill: parent
                         onClicked: ws.ctl.dismiss(cell.modelData)

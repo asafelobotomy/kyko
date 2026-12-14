@@ -126,6 +126,7 @@ Item {
                         textFormat: Text.PlainText
                         text: row.modelData.about
                     }
+// uq-nav: Up/Down, Return or Tab pick a suggestion (Keys above)
                     MouseArea {
                         id: mouse
                         anchors.fill: parent

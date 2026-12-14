@@ -59,6 +59,7 @@ Rectangle {
                         font.pixelSize: 13
                         text: parent.modelData.label
                     }
+// uq-nav: Return says yes, Escape says no (Keys above)
                     MouseArea { anchors.fill: parent; onClicked: confirm.host.ctl.confirm(parent.modelData.yes) }
                 }
             }

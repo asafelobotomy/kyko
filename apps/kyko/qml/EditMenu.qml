@@ -112,6 +112,7 @@ Item {
                             font.pixelSize: 12
                             text: row.modelData.key ? (menu.shortcuts[row.modelData.key] || "") : ""
                         }
+// uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: each row shows its own shortcut beside it, and the command palette runs any of them
                         MouseArea {
                             anchors.fill: parent
                             enabled: row.enabledItem
