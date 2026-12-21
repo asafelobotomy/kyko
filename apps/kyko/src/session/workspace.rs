@@ -20,6 +20,8 @@ impl Workspace {
         on_bell: Box<dyn Fn(PaneId) + Send>,
     ) -> Workspace {
         let (tx, rx) = channel();
+        let (waker, wakeups) = kyko_link::waker().expect("a socket pair");
+        let tx = CmdSender { tx, waker };
         let rc_tx = tx.clone();
         let rc_path = crate::remote::serve(&crate::remote::socket_path(), move |req| {
             let (reply_tx, reply_rx) = channel();
@@ -57,6 +59,7 @@ impl Workspace {
             on_bell,
             rc_path,
             startup,
+            wakeups,
         };
         let thread = std::thread::Builder::new()
             .name("kyko-link".into())

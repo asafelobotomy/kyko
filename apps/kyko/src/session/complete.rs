@@ -3,7 +3,7 @@
 //! typing never waits; the screen is redrawn when an answer comes back. See
 //! [`kyko_core::complete`].
 
-use super::Cmd;
+use super::{Cmd, CmdSender};
 use kyko_core::complete::{self, Candidate};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ pub struct Completer {
 
 impl Completer {
     /// Starts the thread; `wake` gets a redraw when an answer is ready.
-    pub(super) fn start(wake: Sender<Cmd>) -> Completer {
+    pub(super) fn start(wake: CmdSender) -> Completer {
         let answers: Arc<Mutex<Answers>> = Arc::default();
         let programs: Arc<Mutex<HashSet<String>>> = Arc::default();
         let (tx, rx) = channel();
@@ -115,7 +115,7 @@ fn work(
     rx: Receiver<Msg>,
     answers: Arc<Mutex<Answers>>,
     programs: Arc<Mutex<HashSet<String>>>,
-    wake: Sender<Cmd>,
+    wake: CmdSender,
 ) {
     let path = std::env::var("PATH").unwrap_or_default();
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());

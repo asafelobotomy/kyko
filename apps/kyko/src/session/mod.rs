@@ -6,14 +6,14 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, SendError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use kyko_core::config::{Action, NotifyOnFinish};
 use kyko_core::keys::{Key, Mods};
 use kyko_core::session::{Dir, Effect, PaneState, Session, SpawnRequest, SplitAxis};
-use kyko_link::{Event, Link, LinkError};
+use kyko_link::{Event, Link, LinkError, Waker, Wakeups};
 use kyko_proto::{PaneId, PaneInfo, SpawnSpec};
 use kyko_term::{Colors, SelectKind, Snapshot};
 
@@ -195,8 +195,23 @@ pub enum Act {
     },
 }
 
-pub struct Workspace {
+/// Sends commands to the session thread, which sleeps until one comes (or `kykod` has news).
+#[derive(Clone)]
+struct CmdSender {
     tx: Sender<Cmd>,
+    waker: Waker,
+}
+
+impl CmdSender {
+    fn send(&self, cmd: Cmd) -> Result<(), SendError<Cmd>> {
+        self.tx.send(cmd)?;
+        self.waker.wake();
+        Ok(())
+    }
+}
+
+pub struct Workspace {
+    tx: CmdSender,
     colors: SharedColors,
     pub shared: Arc<Mutex<Shared>>,
     thread: Mutex<Option<std::thread::JoinHandle<()>>>,
@@ -233,6 +248,8 @@ struct Ctx {
     rc_path: Option<PathBuf>,
     /// The session file's commands, until they have run.
     startup: Mutex<Vec<kyko_core::remote::Request>>,
+    /// Woken after each command.
+    wakeups: Wakeups,
 }
 
 /// Why [`run`] stopped.

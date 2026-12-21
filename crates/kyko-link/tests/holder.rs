@@ -202,3 +202,56 @@ fn a_dead_socket_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     assert!(Link::connect(&dir.path().join("none.sock"), 10).is_err());
 }
+
+#[test]
+fn a_waiting_link_wakes_for_the_window_and_for_the_holder() {
+    let h = Holder::start();
+    let mut link = h.link();
+    let (waker, wakeups) = kyko_link::waker().unwrap();
+    link.spawn(spec(1, "/bin/sh", &["-c", "sleep 1.5; echo late; sleep 5"]))
+        .unwrap();
+    link.attach(1).unwrap();
+    // The start's own news (the replay, the program's name) is over once a while is quiet.
+    while !link.pump(Duration::from_millis(250)).unwrap().is_empty() {}
+
+    // Several wakes before the wait are one early return, and none is left for the next wait.
+    for _ in 0..3 {
+        waker.wake();
+    }
+    assert!(link.pump_or_wake(&wakeups).unwrap().is_empty());
+
+    let from = Instant::now();
+    let late = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        waker.wake();
+    });
+    while from.elapsed() < Duration::from_millis(90) {
+        link.pump_or_wake(&wakeups).unwrap();
+    }
+    // The last waker went with its thread; a link that nobody can wake still sleeps.
+    late.join().unwrap();
+
+    let mut rounds = 0;
+    while !screen(&link, 1).contains("late") {
+        assert!(from.elapsed() < Duration::from_secs(5), "no output");
+        link.pump_or_wake(&wakeups).unwrap();
+        rounds += 1;
+    }
+    assert!(rounds < 20, "it slept between news, {rounds} rounds");
+}
+
+#[test]
+fn a_window_waits_for_the_one_before_it_to_leave() {
+    let h = Holder::start();
+    let first = Link::connect(&h.socket, 100).unwrap();
+    assert!(
+        Link::connect_within(&h.socket, 100, Duration::from_millis(50)).is_err(),
+        "one window at a time"
+    );
+    let leaving = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(200));
+        drop(first);
+    });
+    assert!(Link::connect_within(&h.socket, 100, Duration::from_secs(5)).is_ok());
+    leaving.join().unwrap();
+}
