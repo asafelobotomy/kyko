@@ -7,6 +7,9 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # cxx and its code generators must move together, or the bridge symbols do not link.
+      cxx:
+        patterns: ["cxx", "cxx-*", "cxxbridge-*"]
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
