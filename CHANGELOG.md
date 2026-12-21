@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-21
+
+- kyko sleeps until there is something to do. It looked for news from `kykod` 250 times a second, open or not in use; now the shells and the window wake it, so an idle kyko uses no processor time and typing gets through at once.
+- Fixed: a window sometimes opened empty, with no tab and no shell. `kykod` takes one window at a time, and could still be counting the check that it was listening as one.
+
 ## [1.10.0] - 2026-12-14
 
 - **Every click has a keyboard path** in the Preferences window: Tab reaches the page list and the Plugins page's tabs and filters, Return or Space picks one, with uQ's focus ring. A controller does the same through uQ (it turns the d-pad, A and the shoulder buttons into arrows, Return and Tab).

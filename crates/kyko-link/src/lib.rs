@@ -1,18 +1,22 @@
 #![forbid(unsafe_code)]
 //! The window's side of the `kykod` socket, with no Qt: connect, say Hello, spawn and attach
 //! panes, keep one emulator per pane fed from the holder's output, and answer the terminal's own
-//! replies. The window thread calls [`Link::pump`] in a loop and draws from [`Link::pane`].
+//! replies. The window thread calls [`Link::pump_or_wake`] in a loop, which sleeps until the holder
+//! or the window's [`Waker`] has something, and draws from [`Link::pane`].
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::io::{self, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use kyko_proto::{
     Decoder, Frame, PaneId, PaneInfo, ProtoError, SpawnSpec, ToHolder, ToWindow, VERSION,
 };
 use kyko_term::Emulator;
+use rustix::event::{PollFd, PollFlags, poll};
 
 /// The most input bytes sent in one frame, well under `kyko_proto::MAX_FRAME`.
 const INPUT_CHUNK: usize = 256 * 1024;
@@ -28,6 +32,20 @@ pub enum LinkError {
     },
     /// The connection closed: `kykod` refuses a second window, and exits when asked to.
     Closed,
+}
+
+impl LinkError {
+    /// The holder closed the connection without an answer, seen on the write or on the read.
+    fn turned_away(&self) -> bool {
+        match self {
+            Self::Closed => true,
+            Self::Io(e) => matches!(
+                e.kind(),
+                io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset
+            ),
+            _ => false,
+        }
+    }
 }
 
 impl std::fmt::Display for LinkError {
@@ -105,9 +123,56 @@ impl Pane {
     }
 }
 
+/// Ends another thread's [`Link::pump_or_wake`] early.
+#[derive(Clone, Debug)]
+pub struct Waker(Arc<UnixStream>);
+
+/// What a [`Waker`] wakes.
+#[derive(Debug)]
+pub struct Wakeups {
+    stream: UnixStream,
+    /// Every [`Waker`] is gone. The stream then counts as readable for good, so it is not waited on.
+    over: Cell<bool>,
+}
+
+/// A waker and what it wakes. A wake sent while nobody waits ends the next wait.
+pub fn waker() -> io::Result<(Waker, Wakeups)> {
+    let (tx, rx) = UnixStream::pair()?;
+    tx.set_nonblocking(true)?;
+    rx.set_nonblocking(true)?;
+    let wakeups = Wakeups {
+        stream: rx,
+        over: Cell::new(false),
+    };
+    Ok((Waker(Arc::new(tx)), wakeups))
+}
+
+impl Waker {
+    pub fn wake(&self) {
+        // A full buffer means a wake is waiting already.
+        let _ = (&*self.0).write(&[1]);
+    }
+}
+
+impl Wakeups {
+    fn clear(&self) {
+        let mut buf = [0u8; 256];
+        loop {
+            match (&self.stream).read(&mut buf) {
+                Ok(0) => return self.over.set(true),
+                Ok(_) => {}
+                Err(_) => return,
+            }
+        }
+    }
+}
+
 pub struct Link {
     stream: UnixStream,
     decoder: Decoder,
+    /// The decoder may hold frames nobody has asked for yet, so waiting on the socket could sleep
+    /// past them.
+    unread: bool,
     panes: HashMap<PaneId, Pane>,
     scrollback: usize,
     /// A cell's size in pixels, for images; every pane's emulator is told.
@@ -127,6 +192,7 @@ impl Link {
         let mut link = Link {
             stream,
             decoder: Decoder::new(),
+            unread: true,
             panes: HashMap::new(),
             scrollback,
             cell_px: None,
@@ -152,6 +218,25 @@ impl Link {
                     link.add_pane(&info);
                 }
                 return Ok(link);
+            }
+        }
+    }
+
+    /// [`Link::connect`], tried again for up to `patience` while the holder turns it away. It
+    /// takes one window at a time, and may not have noticed yet that the last one left: the probe
+    /// that finds out whether it listens counts as one.
+    pub fn connect_within(
+        socket: &Path,
+        scrollback: usize,
+        patience: Duration,
+    ) -> Result<Link, LinkError> {
+        let end = Instant::now() + patience;
+        loop {
+            match Link::connect(socket, scrollback) {
+                Err(e) if e.turned_away() && Instant::now() < end => {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                done => return done,
             }
         }
     }
@@ -307,6 +392,7 @@ impl Link {
     pub fn pump(&mut self, timeout: Duration) -> Result<Vec<Event>, LinkError> {
         let mut events = Vec::new();
         let mut wait = timeout;
+        self.unread = true;
         while let Some(frame) = self.read_frame(wait)? {
             wait = Duration::from_millis(0);
             if let Some(event) = self.apply(frame)?
@@ -315,7 +401,31 @@ impl Link {
                 events.push(event);
             }
         }
+        self.unread = false;
         Ok(events)
+    }
+
+    /// [`Link::pump`], sleeping for as long as it takes until the holder sends something or
+    /// `wakeups` is woken. Empty when only woken.
+    pub fn pump_or_wake(&mut self, wakeups: &Wakeups) -> Result<Vec<Event>, LinkError> {
+        if !self.unread {
+            let mut fds = [
+                PollFd::new(&self.stream, PollFlags::IN),
+                PollFd::new(&wakeups.stream, PollFlags::IN),
+            ];
+            let waited = if wakeups.over.get() { 1 } else { 2 };
+            match poll(&mut fds[..waited], None) {
+                Ok(_) => {}
+                Err(rustix::io::Errno::INTR) => return Ok(Vec::new()),
+                Err(e) => return Err(io::Error::from(e).into()),
+            }
+            let [holder, _] = fds.map(|f| !f.revents().is_empty());
+            wakeups.clear();
+            if !holder {
+                return Ok(Vec::new());
+            }
+        }
+        self.pump(Duration::ZERO)
     }
 
     fn apply(&mut self, frame: ToWindow) -> Result<Option<Event>, LinkError> {

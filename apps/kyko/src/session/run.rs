@@ -40,7 +40,7 @@ pub(super) fn run(
                 return Err(Stop::Window);
             }
         }
-        let events = r.link.pump(Duration::from_millis(4))?;
+        let events = r.link.pump_or_wake(&ctx.wakeups)?;
         for event in events {
             r.event(event);
         }
@@ -57,7 +57,8 @@ impl<'a> Run<'a> {
         slot: &'a mut Option<Session>,
     ) -> Result<Run<'a>, Stop> {
         let look = || ctx.look.lock().unwrap().clone();
-        let mut link = Link::connect(&ctx.socket, look().scrollback)?;
+        let mut link =
+            Link::connect_within(&ctx.socket, look().scrollback, Duration::from_secs(1))?;
         // A program that draws an image at once needs the cell size: give the window a moment to
         // measure it (it is there already after the first time).
         let until = std::time::Instant::now() + Duration::from_millis(500);
