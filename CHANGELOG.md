@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Every problem this app can report has a way out in uQ's Settings › Problems (uQ 0.3.110): a button that fixes it, a page to open or a command to copy. A crash record can be read only by you.
+
 ## [1.10.1] - 2026-12-21
 
 - kyko sleeps until there is something to do. It looked for news from `kykod` 250 times a second, open or not in use; now the shells and the window wake it, so an idle kyko uses no processor time and typing gets through at once.
