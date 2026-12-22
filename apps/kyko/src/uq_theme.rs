@@ -1,4 +1,4 @@
-//! uq-theme 1.3.0
+//! uq-theme 1.4.0
 //!
 //! uQ's theme tokens (`$XDG_STATE_HOME/uq/theme/tokens.json`, written by uqd) for a Rust app,
 //! and a live follow of that file. Vendor this file unchanged (see uQ's `native/uq-theme/README.md`);
@@ -9,10 +9,13 @@
 //!
 //! `{present, name, variant, colors{bg, surface, ...}, radius, gapIn, gapOut, borderWidth,
 //!   fontUi, fontMono, fontSize, iconTheme, motion{fast, base, slow, reduce},
-//!   highlightChanged}`
+//!   highlightChanged, scrollbar{size, autoHide}}`
 //!
 //! `motion` (1.1.0) is in ms and all 0 when the user turned on Reduce motion; a uQ older than
 //! 0.3.36 writes none, so it is uQ's defaults (100, 140, 220) then.
+//!
+//! `scrollbar` (1.4.0) is the handle's width in px and whether the bar hides while nothing
+//! scrolls; an older uQ writes none, so it is uQ's default then: thin (4), always shown.
 //!
 //! or `{present: false}` when uQ isn't there, the file doesn't parse, or a colour is missing or
 //! not `#rrggbb`/`#rrggbbaa` (half a theme looks worse than the desktop's own).
@@ -28,7 +31,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 
 /// The version of this file; `check-uq-theme.sh` compares it with the one a repo pins.
-pub const VERSION: &str = "1.3.0";
+pub const VERSION: &str = "1.4.0";
 
 /// The colour tokens every uQ theme defines (see uq-core's `theme.rs`).
 pub const COLORS: [&str; 12] = [
@@ -134,6 +137,10 @@ pub fn parse(text: &str) -> Value {
             "reduce": reduce,
         },
         "highlightChanged": t["highlight_changed"].as_bool() != Some(false),
+        "scrollbar": {
+            "size": num("/scrollbar/size", 4, 24).max(2),
+            "autoHide": t.pointer("/scrollbar/auto_hide").and_then(Value::as_bool) == Some(true),
+        },
     })
 }
 

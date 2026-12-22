@@ -55,7 +55,7 @@ void GridView::scrollToY(qreal y) {
 
 void GridView::mousePressEvent(QMouseEvent* e) {
     forceActiveFocus();
-    if (e->button() == Qt::LeftButton && m_scrollOff > 0 && m_scrollHist > 0 && e->position().x() >= width() - 10) {
+    if (e->button() == Qt::LeftButton && barShown() && e->position().x() >= width() - barRoom()) {
         m_scrollDrag = true;
         scrollToY(e->position().y());
         e->accept();

@@ -171,14 +171,15 @@ ColumnLayout {
     }
 
     Flickable {
+        id: scroller
         Layout.fillWidth: true
         Layout.fillHeight: true
         contentHeight: lists.implicitHeight
         clip: true
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: UqScrollBar {}
         ColumnLayout {
             id: lists
-            width: parent.width - 12
+            width: scroller.width - Math.max(12, scroller.ScrollBar.vertical.room)
             spacing: 8
             Text {
                 visible: page.tab === 0 && page.st.plugins.length === 0

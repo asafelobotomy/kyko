@@ -205,7 +205,12 @@ private:
     Trail m_trail;
     QElapsedTimer m_trailClock;
     QTimer m_trailTimer;
-    // The scrollbar: shown while the view is above the live screen, and draggable.
+    // The scrollbar: there while there is anything to scroll back to, and draggable. Its width and
+    // whether it hides on the live screen are uQ's (Settings > Look and layouts > Scroll bars).
+    int m_barW = 4;
+    bool m_barHides = false;
+    int barRoom() const { return m_barW + 4; }
+    bool barShown() const { return m_scrollHist > 0 && (!m_barHides || m_scrollOff > 0 || m_scrollDrag); }
     quint32 m_scrollOff = 0, m_scrollHist = 0;
     bool m_scrollDrag = false;
     void scrollToY(qreal y);

@@ -1,7 +1,7 @@
 # uQ kits this repo vendors unchanged (uQ's native/README.md). Checked by tests/shell/uq_native_pin.sh
 
 [uq-theme]
-version = "1.3.0"
+version = "1.4.0"
 files = ["apps/kyko/src/uq_theme.rs"]
 
 [uq-diag]
@@ -11,7 +11,7 @@ codes = "uq/diag/kyko.toml"
 sources = ["apps", "crates"]
 
 [uq-consts]
-version = "1.2.0"
+version = "1.3.0"
 files = ["crates/kyko-core/src/uq_consts.rs", "apps/kyko/qml/UqThemeBase.qml", "apps/kyko/qml/UqPick.qml"]
 
 [uq-loc]
@@ -45,3 +45,7 @@ files = ["apps/kyko/qml/UqChangedMark.qml"]
 [uq-speed]
 version = "1.0.0"
 files = ["scripts/check-uq-speed.py"]
+
+[uq-qml]
+version = "1.1.0"
+files = ["apps/kyko/qml/UqScrollBar.qml"]

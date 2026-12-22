@@ -17,6 +17,7 @@ mod links;
 mod menu;
 mod overlays;
 mod screen;
+mod setting;
 
 use crate::prefs::kyko_prompt_preview;
 
@@ -30,6 +31,7 @@ use links::*;
 use menu::*;
 use overlays::*;
 use screen::*;
+use setting::*;
 // The Plugins page (and the page Preferences opens on).
 use crate::plugins::{
     page as kyko_prefs_page, poll as kyko_plugins_poll, start as kyko_plugins_start,
@@ -255,47 +257,6 @@ fn kyko_set_visible(visible: bool) {
 
 fn kyko_prompt_open() -> bool {
     crate::prompt::prompt_open()
-}
-
-fn kyko_setting(name: &str) -> i32 {
-    let l = look();
-    let b = |v: bool| i32::from(v);
-    let n = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
-    match name {
-        "accent" => n(l.accent),
-        "background" => n(l.colors.bg),
-        "foreground" => n(l.colors.fg),
-        "radius" => n(l.radius),
-        "gap_out" => n(l.gap_out),
-        "border_width" => n(l.border_width),
-        "sheet" => b(l.sheet),
-        "height_pct" => n(l.height_pct),
-        "opacity_pct" => n(l.opacity_pct),
-        "width_pct" => n(l.width_pct),
-        "position" => i32::from(l.position),
-        "dim_pct" => n(l.dim_pct),
-        "highlight_changed" => b(l.highlight_changed),
-        "motion_fast" => n(l.motion.0),
-        "motion_base" => n(l.motion.1),
-        "motion_slow" => n(l.motion.2),
-        "above_fullscreen" => b(l.above_fullscreen),
-        "hide_on_focus_loss" => b(l.hide_on_focus_loss),
-        // Focus changes to stderr, for scripts/prompt-live.sh.
-        "debug_focus" => b(std::env::var_os("KYKO_DEBUG_FOCUS").is_some()),
-        "animations" => b(l.animations),
-        "tabs_bottom" => b(l.tabs_bottom),
-        "ligatures" => b(l.ligatures),
-        "line_height_pct" => n(l.line_height_pct),
-        "padding" => n(l.padding),
-        "cursor" => i32::from(l.cursor),
-        "cursor_blink" => b(l.cursor_blink),
-        "edit_buttons" => b(l.edit_buttons),
-        "failed_tint" => b(l.failed_tint),
-        "cursor_trail" => b(l.cursor_trail),
-        "background_image" => b(!l.background_image.is_empty()),
-        "background_image_pct" => n(l.background_image_pct),
-        _ => 0,
-    }
 }
 
 fn setup() -> &'static Setup {

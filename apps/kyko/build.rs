@@ -104,6 +104,7 @@ fn main() {
         QmlFile::from("qml/Theme.qml").singleton(true),
         QmlFile::from("qml/UqThemeBase.qml"),
         QmlFile::from("qml/UqPick.qml"),
+        QmlFile::from("qml/UqScrollBar.qml"),
         QmlFile::from("qml/UqChangedMark.qml"),
         QmlFile::from("qml/UqCopy.qml"),
         // uQ's uq-nav kit: every click has a keyboard path.

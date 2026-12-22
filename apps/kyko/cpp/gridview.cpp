@@ -115,6 +115,8 @@ void GridView::applyFont() {
                     : uchar(std::clamp(kyko_setting(rust::Str("opacity_pct")), 30, 100) * 255 / 100);
     m_failedTint = kyko_setting(rust::Str("failed_tint")) != 0 ? 28 : 0;
     m_trailOn = kyko_setting(rust::Str("cursor_trail")) != 0 && kyko_setting(rust::Str("animations")) != 0;
+    m_barW = std::clamp(kyko_setting(rust::Str("scroll_size")), 2, 24);
+    m_barHides = kyko_setting(rust::Str("scroll_hide")) != 0;
     m_blinkOn = true;
     if (m_blink && hasActiveFocus())
         m_blinkTimer.start();
@@ -157,7 +159,8 @@ void GridView::fit() {
         m_sentCellH = ch;
         kyko_cell_px(quint16(cw), quint16(ch));
     }
-    const int cols = int(width() / m_cellW), rows = int(height() / m_cellH);
+    // The scrollbar's strip is its own: it never covers text.
+    const int cols = int((width() - barRoom()) / m_cellW), rows = int(height() / m_cellH);
     if (cols < 2 || rows < 1 || (cols == m_cols && rows == m_rows))
         return;
     m_cols = cols;
