@@ -12,6 +12,9 @@ SettingsPage {
     property var ctx
     property string highlight
     property var values: null
+    property var defaults: ({})
+    /// The rows that aren't at their default: Settings marks them and puts one back.
+    readonly property var changedSettings: Logic.changedRows(page.values, page.defaults)
     property string problem: ""
     property var plugins: null
     readonly property string position: values ? values["window.position"] : "top"
@@ -21,8 +24,10 @@ SettingsPage {
 
     function show(result) {
         const v = Logic.valuesOf(result);
-        if (v !== null)
+        if (v !== null) {
+            page.defaults = Logic.defaultsOf(result);
             page.values = v;
+        }
         page.problem = Logic.problemOf(result);
     }
 
@@ -36,6 +41,12 @@ SettingsPage {
                     page.problem = refused;
             });
         });
+    }
+
+    function resetSetting(settingId) {
+        const key = Logic.rowKeys(page.position)[settingId];
+        if (key !== undefined && page.defaults[key] !== undefined)
+            page.set(key, page.defaults[key]);
     }
 
     function refresh() {
@@ -97,11 +108,11 @@ SettingsPage {
                 label: "Shape"
                 highlight: page.highlight
                 UqComboBox {
-                    model: ["Island, with a gap", "Sheet, edge to edge"]
+                    model: Logic.SHAPE_LABELS
                     enabled: page.values !== null
                     currentIndex: page.values && page.values["window.shape"] === "sheet" ? 1 : 0
                     onActivated: function (i) {
-                        page.set("window.shape", i === 1 ? "sheet" : "island");
+                        page.set("window.shape", Logic.SHAPES[i]);
                     }
                 }
             }
@@ -122,7 +133,9 @@ SettingsPage {
             }
             ValueSlider {
                 iconName: "zoom-fit-height"
+                settingId: "height"
                 label: "Height"
+                highlight: page.highlight
                 from: 20
                 to: 100
                 stepSize: 1
@@ -174,7 +187,9 @@ SettingsPage {
             }
             SwitchRow {
                 iconName: "view-fullscreen"
+                settingId: "fullscreen"
                 label: "Show over full-screen windows"
+                highlight: page.highlight
                 enabled: page.values !== null
                 value: page.values ? page.values["window.above_fullscreen"] === true : true
                 onChosen: function (v) {
@@ -183,7 +198,9 @@ SettingsPage {
             }
             SwitchRow {
                 iconName: "media-playback-start"
+                settingId: "animations"
                 label: "Slide in and out"
+                highlight: page.highlight
                 enabled: page.values !== null
                 value: page.values ? page.values["window.animations"] === true : true
                 onChosen: function (v) {

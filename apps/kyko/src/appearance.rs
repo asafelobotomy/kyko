@@ -29,6 +29,8 @@ pub struct Look {
     /// uQ's motion tokens in ms (fast, base, slow): all 0 under Reduce motion or with
     /// `window.animations` off.
     pub motion: (u32, u32, u32),
+    /// Mark the settings that aren't at their default in Preferences.
+    pub highlight_changed: bool,
     pub above_fullscreen: bool,
     pub hide_on_focus_loss: bool,
     pub animations: bool,
@@ -101,6 +103,15 @@ pub fn uq_motion(tokens: Option<&str>) -> (u32, u32, u32) {
     (ms("fast", 100), ms("base", 140), ms("slow", 220))
 }
 
+/// Whether settings that aren't at their default are marked: uQ's switch for all its apps
+/// (`tokens.json` `highlight_changed`), on without uQ or from an older one.
+pub fn uq_highlight_changed(tokens: Option<&str>) -> bool {
+    tokens
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok())
+        .and_then(|v| v["highlight_changed"].as_bool())
+        .unwrap_or(true)
+}
+
 /// What to draw with now. A config that does not load leaves the defaults; the window shows
 /// kyko's fallback theme when uQ's is not available.
 pub fn load() -> Look {
@@ -150,6 +161,7 @@ pub fn load() -> Look {
         } else {
             (0, 0, 0)
         },
+        highlight_changed: uq_highlight_changed(tokens.as_deref()),
         above_fullscreen: w.above_fullscreen,
         hide_on_focus_loss: w.hide_on_focus_loss,
         animations: w.animations,
@@ -198,7 +210,16 @@ pub fn load() -> Look {
 
 #[cfg(test)]
 mod tests {
-    use super::uq_motion;
+    use super::{uq_highlight_changed, uq_motion};
+
+    #[test]
+    fn changed_settings_are_marked_unless_uq_says_not() {
+        assert!(uq_highlight_changed(None));
+        assert!(uq_highlight_changed(Some(r#"{"radius": 10}"#)));
+        assert!(!uq_highlight_changed(Some(
+            r#"{"highlight_changed": false}"#
+        )));
+    }
 
     #[test]
     fn motion_follows_uq_and_reduce_motion() {

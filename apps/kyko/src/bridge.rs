@@ -274,6 +274,7 @@ fn kyko_setting(name: &str) -> i32 {
         "width_pct" => n(l.width_pct),
         "position" => i32::from(l.position),
         "dim_pct" => n(l.dim_pct),
+        "highlight_changed" => b(l.highlight_changed),
         "motion_fast" => n(l.motion.0),
         "motion_base" => n(l.motion.1),
         "motion_slow" => n(l.motion.2),

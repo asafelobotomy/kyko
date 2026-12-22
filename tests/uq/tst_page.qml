@@ -24,7 +24,7 @@ Item {
             "window.animations": true
         })
     readonly property var answers: ({
-            config: { code: 0, output: { values: root.values, error: "" } },
+            config: { code: 0, output: { values: root.values, defaults: Object.assign({}, root.values, { "window.position": "top", "window.shape": "island" }), error: "" } },
             set: { code: 0, output: { ok: true } },
             plugins: {
                 code: 0,
@@ -94,6 +94,16 @@ Item {
             tryVerify(() => fake.calls.length === 2);
             compare(fake.calls[1], ["run", "config", []]);
             compare(loader.item.problem, "");
+        }
+
+        function test_changed_rows_are_listed_and_go_back_to_the_default() {
+            open(root.answers);
+            tryVerify(() => Object.keys(loader.item.changedSettings).length === 2);
+            compare(loader.item.changedSettings.position, "Top, below the bar");
+            compare(loader.item.changedSettings.shape, "Island, with a gap");
+            fake.calls = [];
+            loader.item.resetSetting("shape");
+            compare(fake.calls[0], ["run", "set", ["window.shape", "island"]]);
         }
 
         function test_a_refused_change_shows_why() {

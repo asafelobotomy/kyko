@@ -47,6 +47,9 @@ Window {
     property int page: Math.max(0, pages.findIndex(p => p.id === ctl.prefsPage()))
     readonly property bool onPlugins: pages[page].id === "plugins"
     property var vals: ({})
+    property var defaults: ({})
+    // Marks the settings that are not at their default (uQ's one switch for all apps).
+    readonly property bool markChanged: ctl.setting("highlight_changed") !== 0
     property string fileError: ""
     property string status: ""
 
@@ -66,6 +69,7 @@ Window {
 
     function reload() {
         const v = JSON.parse(ctl.prefsValues())
+        defaults = v.defaults
         vals = v.values
         fileError = v.error
     }
@@ -74,6 +78,12 @@ Window {
         const why = ctl.prefsSet(key, JSON.stringify(value))
         status = why
         reload()
+    }
+    // A default in words, as its control shows it.
+    function words(item, value) {
+        if (item.type === "bool") return value ? "On" : "Off"
+        if (item.type === "optint" && value === 0) return "theme"
+        return value === "" ? (item.type === "key" ? "none" : "not set") : String(value)
     }
     Component.onCompleted: reload()
 
@@ -174,7 +184,8 @@ Window {
                 clip: true
                 ColumnLayout {
                     id: items
-                    width: parent.width - 12
+                    x: 8
+                    width: parent.width - 20
                     spacing: 16
                     Repeater {
                         model: root.pages[root.page].items
@@ -205,6 +216,15 @@ Window {
                                     wrapMode: Text.Wrap
                                     font.pixelSize: 12
                                 }
+                            }
+                            UqChangedMark {
+                                on: root.markChanged
+                                changed: root.defaults[row.key] !== undefined && row.current !== root.defaults[row.key]
+                                defaultText: root.words(row.modelData, root.defaults[row.key])
+                                settingName: row.modelData.label
+                                accent: root.accent
+                                radius: Math.round(root.radius * 0.6)
+                                onPutBack: root.save(row.key, root.defaults[row.key])
                             }
                             Loader {
                                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter

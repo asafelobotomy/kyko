@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-22
+
+- **Changed settings stand out.** In Preferences and on kyko's page in uQ Settings, a setting that isn't at its default is tinted, and a button beside it says what the default is and puts it back. uQ's highlight button in Settings turns the marks off everywhere.
+
 ## [1.10.1] - 2026-12-21
 
 - kyko sleeps until there is something to do. It looked for news from `kykod` 250 times a second, open or not in use; now the shells and the window wake it, so an idle kyko uses no processor time and typing gets through at once.
