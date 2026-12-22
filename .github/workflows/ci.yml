@@ -1,10 +1,11 @@
 name: CI
 
 on:
-  # Branches only, so the v* tags the release creates do not run it. release.yml also calls it
-  # (workflow_call) on a push to main that releases, so that the release waits for its own CI.
+  # main only: other branches are covered by their pull request, and the v* tags the release creates
+  # do not run it. release.yml also calls it (workflow_call) on a push to main that releases, so that
+  # the release waits for its own CI.
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_call:
 
