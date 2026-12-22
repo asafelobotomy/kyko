@@ -121,6 +121,7 @@ Window {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 12
+                        textFormat: Text.PlainText
                         text: modelData.title
                         color: root.page === index ? root.bg : root.fg
                         font.pixelSize: 14
@@ -145,6 +146,7 @@ Window {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: "#fb4934"
+                    textFormat: Text.PlainText
                     text: root.fileError + ". Fix the file by hand; changes here are refused until it parses."
                 }
                 UqCopy {
@@ -214,6 +216,7 @@ Window {
                                 spacing: 2
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: row.modelData.label
                                     color: root.fg
                                     font.pixelSize: 14
@@ -221,6 +224,7 @@ Window {
                                 Text {
                                     visible: row.modelData.help.length > 0
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: row.modelData.help
                                     color: root.dim
                                     wrapMode: Text.Wrap
@@ -258,6 +262,7 @@ Window {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: root.status
                     color: "#fb4934"
                     wrapMode: Text.Wrap

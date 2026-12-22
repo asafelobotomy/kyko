@@ -195,6 +195,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: "monospace"
                         font.pixelSize: Math.max(10, grid.cellHeight() * 0.72)
+                        textFormat: Text.PlainText
                         text: "❯ " + grid.stickyHeader
                     }
                 }
@@ -215,6 +216,7 @@ Item {
                         wrapMode: Text.Wrap
                         color: ws.fg
                         font.pixelSize: 13
+                        textFormat: Text.PlainText
                         text: !cell.info ? "" : cell.info.state === "exited"
                               ? "Exited with status " + cell.info.status + " (click to close)"
                               : cell.info.state === "failed" ? "Could not start: " + cell.info.message
@@ -347,6 +349,7 @@ Item {
         anchors.centerIn: parent
         visible: ws.layout.notice.length > 0
         color: "#fb4934"
+        textFormat: Text.PlainText
         text: ws.layout.notice
         font.pixelSize: 16
     }

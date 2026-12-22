@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.5] - 2026-12-22
+
+### Security
+
+- Text from outside, such as a plugin's description, is shown as plain text. Before, text written like a web page could make the app load a picture from the internet.
+
 ### Fixed
 
 - **The Plugins tab on kyko's page in uQ Settings opens.** Two functions had the same name, so opening a tab reported "kyko failed." instead.

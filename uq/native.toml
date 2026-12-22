@@ -47,5 +47,5 @@ version = "1.0.1"
 files = ["scripts/check-uq-speed.py"]
 
 [uq-qml]
-version = "1.1.0"
+version = "1.1.1"
 files = ["apps/kyko/qml/UqScrollBar.qml"]

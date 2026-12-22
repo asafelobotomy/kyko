@@ -102,6 +102,7 @@ Item {
                     elide: Text.ElideRight
                     color: pill.active ? bar.host.bg : bar.host.fg
                     font.pixelSize: 13
+                    textFormat: Text.PlainText
                     text: (pill.index + 1) + "  " + (pill.tab ? pill.tab.name : "")
                 }
 // uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: Previous tab / Next tab, and Close pane

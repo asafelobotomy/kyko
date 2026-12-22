@@ -82,6 +82,7 @@ Rectangle {
                     color: parent.picked ? palette.host.bg : palette.host.fg
                     font.pixelSize: 13
                     font.family: parent.modelData.kind === "command" ? "monospace" : ""
+                    textFormat: Text.PlainText
                     text: parent.modelData.label
                 }
                 Text {
@@ -92,6 +93,7 @@ Rectangle {
                     color: parent.picked ? palette.host.bg : palette.host.fg
                     opacity: 0.7
                     font.pixelSize: 12
+                    textFormat: Text.PlainText
                     text: parent.modelData.hint
                 }
 // uq-nav: Up/Down and Return pick an entry (Keys on the field above)

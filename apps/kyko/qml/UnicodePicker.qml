@@ -82,6 +82,7 @@ Rectangle {
                         horizontalAlignment: Text.AlignHCenter
                         color: index === picker.current ? picker.host.bg : picker.host.fg
                         font.pixelSize: 18
+                        textFormat: Text.PlainText
                         text: modelData.ch
                     }
                     Text {
@@ -91,6 +92,7 @@ Rectangle {
                         font.pixelSize: 12
                         font.family: "monospace"
                         anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
                         text: modelData.code
                     }
                     Text {
@@ -99,6 +101,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         elide: Text.ElideRight
                         width: pickerColumn.width - 140
+                        textFormat: Text.PlainText
                         text: modelData.name
                     }
                 }

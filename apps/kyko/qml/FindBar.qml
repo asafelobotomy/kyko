@@ -50,6 +50,7 @@ Rectangle {
         color: findBar.host.fg
         opacity: 0.7
         font.pixelSize: 12
+        textFormat: Text.PlainText
         text: !findBar.open ? "" : findField.text.length === 0 ? ""
               : findBar.host.layout.find.total === 0 ? "No matches"
               : findBar.host.layout.find.pos + " / " + findBar.host.layout.find.total
