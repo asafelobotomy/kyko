@@ -1,4 +1,5 @@
 .pragma library
+.import "uq-page.js" as UqPage
 // Pure logic for kyko's uQ Settings page: no Qt calls, so Node can test it.
 
 var POSITIONS = ["top", "bottom", "left", "right", "center"];
@@ -46,4 +47,40 @@ function pluginLine(plugin, shell) {
     if (!plugin.enabled)
         return "Off";
     return s ? s.text : "";
+}
+
+var SHAPES = ["island", "sheet"];
+var SHAPE_LABELS = ["Island, with a gap", "Sheet, edge to edge"];
+
+// What kyko starts with (`defaults` of `kyko config show --json`); {} from a kyko that doesn't say.
+function defaultsOf(result) {
+    var d = result && result.output ? result.output.defaults : null;
+    return UqPage.isObject(d) ? d : {};
+}
+
+// The setting a row of the page holds; the size rows hold the size of the position in use.
+function rowKeys(position) {
+    var size = sizeKeys(position);
+    return {
+        position: "window.position", shape: "window.shape", size: size[0], height: size[1],
+        dim: "window.dim_pct", behaviour: "window.hide_on_focus_loss",
+        fullscreen: "window.above_fullscreen", animations: "window.animations"
+    };
+}
+
+// The rows that aren't at their default, {row: the default in words}: Settings marks them.
+function changedRows(values, defaults) {
+    if (!values)
+        return {};
+    var keys = rowKeys(values["window.position"]);
+    return UqPage.changedSettings(Object.keys(keys).map(function (id) {
+        var key = keys[id], d = defaults[key], row = { id: id, value: values[key], "default": d };
+        if (id === "position")
+            row.words = POSITION_LABELS[POSITIONS.indexOf(d)];
+        else if (id === "shape")
+            row.words = SHAPE_LABELS[SHAPES.indexOf(d)];
+        else if (typeof d === "number")
+            row.words = d + "%";
+        return row;
+    }));
 }

@@ -90,3 +90,14 @@ test("pluginsOf and pluginLine", () => {
   assert.equal(L.pluginLine(out.plugins[0], "fish"), "");
   assert.equal(L.pluginLine(out.plugins[1], "zsh"), "Off");
 });
+
+test("changedRows: the rows that aren't at kyko's default, sizes for the position in use", () => {
+  const defaults = { "window.position": "top", "window.shape": "island", "window.width_pct": 88, "window.height_pct": 45, "window.side_width_pct": 40, "window.side_height_pct": 100, "window.dim_pct": 40, "window.hide_on_focus_loss": true };
+  assert.deepEqual(L.changedRows(defaults, defaults), {});
+  assert.deepEqual(L.changedRows({ ...defaults, "window.side_width_pct": 50, "window.dim_pct": 0, "window.hide_on_focus_loss": false }, defaults), { dim: "40%", behaviour: "On" });
+  assert.deepEqual(L.changedRows({ ...defaults, "window.position": "left", "window.side_width_pct": 50 }, defaults), { position: "Top, below the bar", size: "40%" });
+  assert.deepEqual(L.changedRows({ ...defaults, "window.dim_pct": 0 }, L.defaultsOf({ code: 0, output: { values: {} } })), {}, "an older kyko doesn't tell its defaults");
+  assert.deepEqual(L.changedRows(null, {}), {});
+  const ids = manifest.setting.map((s) => s.id);
+  for (const id of Object.keys(L.rowKeys("top"))) assert.ok(ids.includes(id), id);
+});
