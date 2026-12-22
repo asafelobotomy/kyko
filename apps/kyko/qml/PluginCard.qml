@@ -44,6 +44,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 text: card.plugin.name
                 color: card.fg
                 font.pixelSize: 15
@@ -58,6 +59,7 @@ Rectangle {
                 Text {
                     id: worldText
                     anchors.centerIn: parent
+                    textFormat: Text.PlainText
                     text: card.plugin.world
                     color: card.fg
                     font.pixelSize: 11
@@ -65,6 +67,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.plugin.source
                 color: card.dim
                 font.pixelSize: 12
@@ -83,6 +86,7 @@ Rectangle {
         Text {
             visible: card.plugin.about.length > 0
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: card.plugin.about
             color: card.dim
             font.pixelSize: 12
@@ -98,6 +102,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     text: m.glyph
                     color: m.color
                     font.pixelSize: 13
@@ -105,6 +110,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: modelData + (index === 0 ? " (yours)" : "")
                     color: card.fg
                     font.pixelSize: 12
@@ -113,6 +119,7 @@ Rectangle {
                 }
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: st.text
                     color: st.how === "missing" ? Theme.warning : card.fg
                     opacity: st.how === "none" || st.how === "instead" || st.how === "off" ? 0.65 : 0.9

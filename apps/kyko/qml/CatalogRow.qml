@@ -30,6 +30,7 @@ Rectangle {
             RowLayout {
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     text: row.item.name
                     color: row.fg
                     font.pixelSize: 14
@@ -43,12 +44,14 @@ Rectangle {
                     Text {
                         id: w
                         anchors.centerIn: parent
+                        textFormat: Text.PlainText
                         text: row.item.world
                         color: row.fg
                         font.pixelSize: 11
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: row.item.source
                     color: row.dim
                     font.pixelSize: 11
@@ -57,6 +60,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: row.item.about
                 color: row.dim
                 font.pixelSize: 12
@@ -64,6 +68,7 @@ Rectangle {
             }
             Text {
                 visible: !row.item.installed
+                textFormat: Text.PlainText
                 text: "Needs the " + row.item.package + " package"
                 color: Theme.warning
                 font.pixelSize: 11

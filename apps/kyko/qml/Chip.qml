@@ -25,6 +25,7 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
+        textFormat: Text.PlainText
         text: chip.text
         color: chip.selected ? chip.bg : chip.fg
         font.pixelSize: chip.small ? 12 : 13

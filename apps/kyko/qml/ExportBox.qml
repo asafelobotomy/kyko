@@ -88,6 +88,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 color: "#e5534b"
                 font.pixelSize: 12
+                textFormat: Text.PlainText
                 text: box.error
             }
             UqCopy {
@@ -111,6 +112,7 @@ Rectangle {
                         anchors.centerIn: parent
                         color: parent.modelData.yes ? box.host.bg : box.host.fg
                         font.pixelSize: 13
+                        textFormat: Text.PlainText
                         text: parent.modelData.label
                     }
 // uq-nav: Return saves, Escape cancels (Keys above)

@@ -101,6 +101,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             color: menu.host.fg
                             font.pixelSize: 13
+                            textFormat: Text.PlainText
                             text: row.modelData.label || ""
                         }
                         Text {
@@ -110,6 +111,7 @@ Item {
                             color: menu.host.fg
                             opacity: 0.55
                             font.pixelSize: 12
+                            textFormat: Text.PlainText
                             text: row.modelData.key ? (menu.shortcuts[row.modelData.key] || "") : ""
                         }
 // uq-nav: the terminal keeps Tab for the shell, so the keyboard's way is kyko's own shortcut: each row shows its own shortcut beside it, and the command palette runs any of them

@@ -115,6 +115,7 @@ ColumnLayout {
         Text {
             id: statusLine
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: page.st.error.length > 0 ? page.st.error : page.status
             color: page.statusBad || page.st.error.length > 0 ? Theme.error : page.dim
             wrapMode: Text.Wrap

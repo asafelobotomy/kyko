@@ -35,6 +35,7 @@ Rectangle {
             wrapMode: Text.Wrap
             color: confirm.host.fg
             font.pixelSize: 14
+            textFormat: Text.PlainText
             text: !confirm.asking ? ""
                   : confirm.host.layout.confirm.what === "paste"
                     ? "Paste " + confirm.host.layout.confirm.programs + " lines? The program is not ready for a paste, so each line runs as it arrives."
@@ -57,6 +58,7 @@ Rectangle {
                         anchors.centerIn: parent
                         color: parent.modelData.yes ? confirm.host.bg : confirm.host.fg
                         font.pixelSize: 13
+                        textFormat: Text.PlainText
                         text: parent.modelData.label
                     }
 // uq-nav: Return says yes, Escape says no (Keys above)

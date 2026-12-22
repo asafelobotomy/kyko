@@ -1,4 +1,4 @@
-// uq-qml 1.1.0
+// uq-qml 1.1.1
 // A scroll bar in uQ's look, the same in every app: a thin rounded handle that stays while there
 // is more than fits, wide enough to grab. How wide it is and whether it hides while nothing
 // scrolls follow uQ's Settings (Look and layouts > Scroll bars) through Theme. Use it wherever a

@@ -67,6 +67,7 @@ Row {
                     anchors.centerIn: parent
                     color: edits.host.fg
                     font.pixelSize: 12
+                    textFormat: Text.PlainText
                     text: btn.modelData.tip
                 }
             }

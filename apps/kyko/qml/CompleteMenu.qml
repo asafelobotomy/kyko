@@ -142,6 +142,7 @@ Item {
                 color: menu.host.fg
                 opacity: 0.6
                 font.pixelSize: 11
+                textFormat: Text.PlainText
                 text: (menu.current + 1) + " of " + menu.items.length
             }
         }
