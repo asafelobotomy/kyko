@@ -15,7 +15,7 @@ version = "1.2.0"
 files = ["crates/kyko-core/src/uq_consts.rs", "apps/kyko/qml/UqThemeBase.qml", "apps/kyko/qml/UqPick.qml"]
 
 [uq-loc]
-version = "1.0.0"
+version = "1.0.1"
 files = ["scripts/check-loc.sh"]
 
 [uq-wheel]
@@ -31,5 +31,9 @@ version = "1.1.0"
 dir = "tests/uq"
 
 [uq-nav]
-version = "1.0.0"
+version = "1.0.1"
 files = ["apps/kyko/qml/UqTapArea.qml", "apps/kyko/qml/UqFocusRing.qml", "scripts/check-uq-nav.sh"]
+
+[uq-speed]
+version = "1.0.0"
+files = ["scripts/check-uq-speed.py"]

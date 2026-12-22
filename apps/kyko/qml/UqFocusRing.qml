@@ -1,4 +1,4 @@
-// uq-nav 1.0.0
+// uq-nav 1.0.1
 // The keyboard's mark, in uQ's shell and its apps: an accent frame around whatever the keyboard
 // (or a controller, which uQ turns into keys) is on. Vendor it unchanged and register it in the
 // QML module that uses it. With a Theme singleton (a UqThemeBase) in that module it takes
