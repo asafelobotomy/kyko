@@ -1,4 +1,4 @@
-// uq-nav 1.0.0
+// uq-nav 1.0.1
 // A MouseArea the keyboard and a controller can use too, in uQ's shell and its apps. Tab and
 // Shift+Tab reach it, Return, Enter or Space does what a click does, and the Menu key or
 // Shift+F10 does what a right-click does; while the keyboard is on it, a UqFocusRing shows.

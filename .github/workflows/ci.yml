@@ -76,6 +76,9 @@ jobs:
           pacman -U --noconfirm target/pkg/kyko-*.pkg.tar.zst
           kyko --version
           kykod --version
+      # uQ's uq-speed kit: the window opens fast, rests while idle, and quits.
+      - name: Opens fast, rests, quits
+        run: su tester -c "cd '$GITHUB_WORKSPACE' && python3 scripts/check-uq-speed.py -- kyko"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kyko-pkg
