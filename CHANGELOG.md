@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Plugins tab on kyko's page in uQ Settings opens.** Two functions had the same name, so opening a tab reported "kyko failed." instead.
+
 ## [1.10.4] - 2026-12-22
 
 - **Scroll bars are thin and stay where you can see them.** Every list shows a thin scroll bar while there is more than fits, in uQ's colours and with room of its own, so it never covers a row. Settings › Look and layouts › Windows in uQ sets how wide it is and whether it hides until you scroll (uQ 0.3.112 or newer). The bar beside the terminal keeps its own strip too, and shows as soon as there is history to scroll back to.

@@ -22,7 +22,7 @@ SettingsPage {
 
     pageId: "kyko"
 
-    function show(result) {
+    function showConfig(result) {
         const v = Logic.valuesOf(result);
         if (v !== null) {
             page.defaults = Logic.defaultsOf(result);
@@ -36,7 +36,7 @@ SettingsPage {
             const refused = Logic.problemOf(result);
             page.problem = refused;
             page.ctx.command.run("config", [], function (config) {
-                page.show(config);
+                page.showConfig(config);
                 if (refused !== "")
                     page.problem = refused;
             });
@@ -51,12 +51,12 @@ SettingsPage {
 
     function refresh() {
         if (page.ctx)
-            page.ctx.command.run("config", [], page.show);
+            page.ctx.command.run("config", [], page.showConfig);
     }
 
     onCtxChanged: {
         if (page.ctx) {
-            page.ctx.command.watch("config", page.show);
+            page.ctx.command.watch("config", page.showConfig);
             page.ctx.command.watch("plugins", function (result) {
                 page.plugins = Logic.pluginsOf(result);
             });
