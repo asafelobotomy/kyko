@@ -24,6 +24,11 @@ label = "Drop-down size"
 keywords = ["width", "height", "resize", "tall", "wide"]
 
 [[setting]]
+id = "height"
+label = "Height"
+keywords = ["height", "tall", "short", "resize", "percent"]
+
+[[setting]]
 id = "dim"
 label = "Dim the screen behind"
 keywords = ["dim", "darken", "backdrop", "scrim", "focus"]
@@ -36,7 +41,17 @@ keywords = ["island", "sheet", "edge", "gap"]
 [[setting]]
 id = "behaviour"
 label = "Hide when it loses focus"
-keywords = ["focus", "click", "full-screen", "fullscreen", "animation", "slide"]
+keywords = ["focus", "click"]
+
+[[setting]]
+id = "fullscreen"
+label = "Show over full-screen windows"
+keywords = ["full-screen", "fullscreen", "game", "video", "above", "overlay"]
+
+[[setting]]
+id = "animations"
+label = "Slide in and out"
+keywords = ["animation", "slide", "motion"]
 
 [[setting]]
 id = "plugins"
