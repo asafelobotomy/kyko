@@ -53,7 +53,7 @@ Window {
     property string fileError: ""
     property string status: ""
 
-    Controller { id: ctl }
+    Controller { id: ctl; onLookChanged: root.dressBars() }
     readonly property var controller: ctl
 
     FileDialog {
@@ -85,7 +85,15 @@ Window {
         if (item.type === "optint" && value === 0) return "theme"
         return value === "" ? (item.type === "key" ? "none" : "not set") : String(value)
     }
-    Component.onCompleted: reload()
+    // The scroll bars' colours are this window's, and their width and hiding uQ's.
+    function dressBars() {
+        Theme.tokens = {
+            present: true, variant: bg.hslLightness < 0.5 ? "dark" : "light",
+            colors: { bg: bg, surface: bg, text: fg, accent: accent, accent_text: bg },
+            scrollbar: { size: ctl.setting("scroll_size"), autoHide: ctl.setting("scroll_hide") !== 0 }
+        }
+    }
+    Component.onCompleted: { dressBars(); reload() }
 
     RowLayout {
         anchors.fill: parent
@@ -102,10 +110,11 @@ Window {
                 anchors.margins: 8
                 spacing: 2
                 model: root.pages
+                ScrollBar.vertical: UqScrollBar {}
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
-                    width: sidebar.width
+                    width: sidebar.width - sidebar.ScrollBar.vertical.room
                     height: 34
                     radius: Math.round(root.radius * 0.6)
                     color: root.page === index ? root.accent : "transparent"
@@ -182,6 +191,7 @@ Window {
                 Layout.fillHeight: true
                 contentHeight: items.implicitHeight
                 clip: true
+                ScrollBar.vertical: UqScrollBar {}
                 ColumnLayout {
                     id: items
                     x: 8

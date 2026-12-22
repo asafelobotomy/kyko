@@ -258,13 +258,12 @@ QSGNode* GridView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
     if (m_flash)
         veils.append({0, 0, pw, ph, fgColor, 64});
     kyko_scroll_pos(quint32(m_pane), m_scrollOff, m_scrollHist);
-    if (m_scrollHist > 0 && (m_scrollOff > 0 || m_scrollDrag)) {
-        const float bw = 6;
+    if (barShown()) {
+        const float x1 = pw - 2, x0 = x1 - float(m_barW);
         const float total = float(m_scrollHist + quint32(rows));
         const float th = std::max(24.0f, ph * float(rows) / total);
         const float top = (ph - th) * (1.0f - float(m_scrollOff) / float(m_scrollHist));
-        veils.append({pw - bw, 0, pw, ph, fgColor, 28});
-        veils.append({pw - bw, top, pw, top + th, fgColor, m_scrollDrag ? uchar(200) : uchar(140)});
+        veils.append({x0, top, x1, top + th, fgColor, m_scrollDrag ? uchar(200) : uchar(115)});
     }
     auto* dn = static_cast<QSGGeometryNode*>(gn->nextSibling());
     QSGGeometry* dg = dn->geometry();

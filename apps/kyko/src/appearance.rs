@@ -31,6 +31,8 @@ pub struct Look {
     pub motion: (u32, u32, u32),
     /// Mark the settings that aren't at their default in Preferences.
     pub highlight_changed: bool,
+    /// uQ's scroll bars: how thick the handle is (px), and whether it hides while nothing scrolls.
+    pub scroll_bar: (u32, bool),
     pub above_fullscreen: bool,
     pub hide_on_focus_loss: bool,
     pub animations: bool,
@@ -112,6 +114,20 @@ pub fn uq_highlight_changed(tokens: Option<&str>) -> bool {
         .unwrap_or(true)
 }
 
+/// uQ's scroll bars (`tokens.json` `scrollbar`): the handle's width in px, and whether it hides
+/// while nothing scrolls. Thin and always there without uQ or from an older one.
+pub fn uq_scroll_bar(tokens: Option<&str>) -> (u32, bool) {
+    let v: serde_json::Value = tokens
+        .and_then(|t| serde_json::from_str(t).ok())
+        .unwrap_or_default();
+    let size = v.pointer("/scrollbar/size").and_then(|n| n.as_u64());
+    let hide = v.pointer("/scrollbar/auto_hide").and_then(|b| b.as_bool());
+    (
+        size.map_or(4, |n| n.clamp(2, 24) as u32),
+        hide.unwrap_or(false),
+    )
+}
+
 /// What to draw with now. A config that does not load leaves the defaults; the window shows
 /// kyko's fallback theme when uQ's is not available.
 pub fn load() -> Look {
@@ -162,6 +178,7 @@ pub fn load() -> Look {
             (0, 0, 0)
         },
         highlight_changed: uq_highlight_changed(tokens.as_deref()),
+        scroll_bar: uq_scroll_bar(tokens.as_deref()),
         above_fullscreen: w.above_fullscreen,
         hide_on_focus_loss: w.hide_on_focus_loss,
         animations: w.animations,
@@ -210,7 +227,7 @@ pub fn load() -> Look {
 
 #[cfg(test)]
 mod tests {
-    use super::{uq_highlight_changed, uq_motion};
+    use super::{uq_highlight_changed, uq_motion, uq_scroll_bar};
 
     #[test]
     fn changed_settings_are_marked_unless_uq_says_not() {
@@ -219,6 +236,14 @@ mod tests {
         assert!(!uq_highlight_changed(Some(
             r#"{"highlight_changed": false}"#
         )));
+    }
+
+    #[test]
+    fn scroll_bars_are_thin_and_stay_unless_uq_says_not() {
+        assert_eq!(uq_scroll_bar(None), (4, false));
+        assert_eq!(uq_scroll_bar(Some(r#"{"radius": 10}"#)), (4, false));
+        let wide = r#"{"scrollbar": {"size": 11, "auto_hide": true}}"#;
+        assert_eq!(uq_scroll_bar(Some(wide)), (11, true));
     }
 
     #[test]

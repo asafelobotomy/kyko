@@ -52,7 +52,7 @@ Window {
     Component.onCompleted: {
         color = backdrop()
         const probe = Qt.createQmlObject('import org.kyko.app; GridView {}', ws)
-        width = Math.round(probe.cellWidth() * 100 + 2 * pad)
+        width = Math.round(probe.cellWidth() * 100 + 2 * pad + ctl.setting("scroll_size") + 4)
         height = Math.round(probe.cellHeight() * 28 + 2 * pad + ws.barH + 4)
         probe.destroy()
         ws.focusPane()

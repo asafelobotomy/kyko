@@ -1,4 +1,4 @@
-// uq-consts 1.2.0
+// uq-consts 1.3.0
 // The base of a uQ native app's QML Theme singleton. Generated from uQ's
 // native/uq-consts/consts.toml by gen.py: vendor it unchanged next to your Theme.qml and
 // register it in the same QML module. Then Theme.qml is:
@@ -69,6 +69,15 @@ QtObject {
     readonly property color hoverFill: seeThrough(selectFill, 0.22)
     readonly property color hoverFrame: seeThrough(selectFrame, 0.55)
     readonly property int selectFrameWidth: 1
+
+    // Scroll bars (uq-qml's UqScrollBar.qml paints them): the handle's width and whether it
+    // hides while nothing scrolls, as chosen in uQ's Settings; thin and always shown elsewhere.
+    readonly property var scrollbar: uq && tokens.scrollbar ? tokens.scrollbar : ({})
+    readonly property int scrollSize: scrollbar.size > 0 ? scrollbar.size : 4
+    readonly property int scrollInset: 2
+    readonly property bool scrollAutoHide: scrollbar.autoHide === true
+    // The room a list or page keeps free on the bar's side, so it never covers content.
+    readonly property int scrollRoom: scrollSize + 2 * scrollInset
 
     readonly property string fontUi: uq && tokens.fontUi ? tokens.fontUi : Qt.application.font.family
     readonly property string fontMono: uq && tokens.fontMono ? tokens.fontMono : "monospace"

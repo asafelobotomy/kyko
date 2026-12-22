@@ -1,4 +1,4 @@
-//! uq-consts 1.2.0
+//! uq-consts 1.3.0
 //!
 //! The values uQ, Bindle and uQ's native apps share (paths, install folders, D-Bus names, the
 //! `uq_api`, motion, shape, type and the fallback palette). Generated from uQ's
@@ -7,7 +7,7 @@
 #![allow(dead_code)]
 
 /// The version of this file; `check-uq-native.sh` compares it with the one a repo pins.
-pub const VERSION: &str = "1.2.0";
+pub const VERSION: &str = "1.3.0";
 
 /// Per-user paths. `state_home()` is `$XDG_STATE_HOME` when it is absolute, else
 /// `~/.local/state`; `cache_home()` likewise with `$XDG_CACHE_HOME` and `~/.cache`. Inside a
@@ -118,6 +118,11 @@ pub mod select {
     pub const HOVER_FILL: f64 = 0.22;
     pub const HOVER_FRAME: f64 = 0.55;
     pub const FRAME_WIDTH: u32 = 1;
+}
+
+pub mod scroll {
+    pub const SIZE: u32 = 4;
+    pub const INSET: u32 = 2;
 }
 
 pub mod type_scale {
