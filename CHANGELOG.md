@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.6] - 2026-12-26
+
+### Changed
+
+- The files that build and check kyko are updated. Nothing changes in how it looks or works.
+
 ## [1.10.5] - 2026-12-22
 
 ### Security
