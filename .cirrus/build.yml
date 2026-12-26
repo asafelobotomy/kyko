@@ -1,14 +1,14 @@
 # Checks for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
 # Written from .github/workflows/ci.yml: each job there is a step here, run one
 # after another. Steps marked root install packages, so the server needs BUILD_ROOT=yes.
-# Steps marked privileged have the whole machine. They run only if the server's owner adds this
-# repository to BUILD_PRIVILEGED in helper.env; read docs/BUILDS.md before doing that.
+#
+# Not here, because a plain build step can't do it or it has no counterpart:
+#  - hyprland: loads a kernel module, so it is in .cirrus/machine.yml
 timeout: 60m   # the jobs' own limits add up to more; raise BUILD_MAX_MINUTES on the server to go higher
 cache: true
 git: full
 artifacts:
   - target/pkg/*.pkg.tar.zst
-  - target/prompt-shots
 steps:
   - name: test
     image: archlinux:latest
@@ -75,35 +75,3 @@ steps:
         out=$("/cache/uq-$UQ_TAG/bin/uqctl" integrations check --no-programs uq/)
         echo "$out"
         case "$out" in ok:*) ;; *) echo "uqctl did not say ok"; exit 1 ;; esac
-  - name: hyprland
-    image: ubuntu:24.04
-    # loads a kernel module
-    privileged: true
-    commands:
-      - |
-        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates
-      - |
-        # A Docker of its own, since the server's is never handed to a step
-        apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends docker.io
-        dockerd >/tmp/dockerd.log 2>&1 &
-        for i in $(seq 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
-      - |
-        # Load vkms
-        modprobe vkms 2>/dev/null || {
-          apt-get update -q && apt-get install -y -q "linux-modules-extra-$(uname -r)" && modprobe vkms
-        }
-        card=""
-        for c in /sys/class/drm/card*; do
-          case "${c##*/}" in *-*) continue ;; esac
-          [ "$(basename "$(readlink -f "$c/device")")" = vkms ] && card=/dev/dri/${c##*/}
-        done
-        [ -n "$card" ] || { echo "::error::vkms loaded but no vkms card found"; exit 1; }
-        export SMOKE_CARD="$card"
-      - |
-        # Hotkey on Hyprland
-        docker run --rm --device "$SMOKE_CARD" -e SMOKE_CARD -e SMOKE_UID="$(id -u)" \
-          -v "/workspace:/src" archlinux:latest bash /src/scripts/hotkey-live.sh
-      - |
-        # Drop-down stays open behind a password prompt on Hyprland
-        docker run --rm --init --device "$SMOKE_CARD" -e SMOKE_CARD -e SMOKE_UID="$(id -u)" \
-          -v "/workspace:/src" archlinux:latest bash /src/scripts/prompt-live.sh container
