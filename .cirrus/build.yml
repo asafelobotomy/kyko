@@ -1,0 +1,77 @@
+# Checks for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/ci.yml: each job there is a step here, run one
+# after another. Steps marked root install packages, so the server needs BUILD_ROOT=yes.
+#
+# Left out, because a build step can't do it or it has no counterpart:
+#  - hyprland: loads a kernel module, which a build step can't do; left out (run it by hand or keep it on GitHub)
+timeout: 60m   # the jobs' own limits add up to more; raise BUILD_MAX_MINUTES on the server to go higher
+cache: true
+git: full
+artifacts:
+  - target/pkg/*.pkg.tar.zst
+steps:
+  - name: test
+    image: archlinux:latest
+    root: true
+    commands:
+      - |
+        pacman -Syu --noconfirm --needed rust git base-devel cargo-deny less zsh fish python imagemagick qt6-base qt6-declarative qt6-shadertools xorg-server-xvfb xdotool xclip mesa ttf-dejavu qt6-wayland layer-shell-qt sway grim dbus appstream desktop-file-utils hicolor-icon-theme
+      - useradd -m tester && chown -R tester:tester "/workspace"
+      - scripts/check-uq-native.sh
+      - scripts/check-loc.sh
+      - scripts/check-uq-nav.sh
+      - |
+        # Format, lint and test
+        (
+        su tester -c "set -e
+          cd '/workspace'
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked"
+        )
+      - |
+        # Audit dependencies
+        (
+        su tester -c "set -e
+          cd '/workspace'
+          cargo deny check advisories licenses"
+        )
+      - |
+        # Shell tests
+        (
+        su tester -c "set -e
+          cd '/workspace'
+          for t in tests/shell/*.sh; do echo \"== \$t\"; bash \"\$t\"; done"
+        )
+      - |
+        # Build the package
+        (
+        su tester -c "set -e
+          cd '/workspace'
+          scripts/build-local-pkg.sh"
+        )
+      - |
+        # Install the package and run both binaries
+        pacman -U --noconfirm target/pkg/kyko-*.pkg.tar.zst
+        kyko --version
+        kykod --version
+      - su tester -c "cd '/workspace' && python3 scripts/check-uq-speed.py -- kyko"
+  # uQ Settings page (uQ's shared app-page-check workflow, written out)
+  - name: uq-page
+    image: archlinux:latest
+    root: true
+    env:
+      UQ_TAG: v0.3.85
+      CARGO_HOME: /cache/cargo
+    commands:
+      - pacman -Syu --noconfirm --needed base-devel git rust nodejs libxkbcommon qt6-declarative
+      - node --test 'tests/uq/*.test.mjs'
+      - |
+        QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/uq/stub -input tests/uq
+      - |
+        # uqctl of that uQ release, built once and kept in the cache
+        [ -x "/cache/uq-$UQ_TAG/bin/uqctl" ] || cargo install --locked --git https://github.com/asafelobotomy/uq --tag "$UQ_TAG" uqctl --root "/cache/uq-$UQ_TAG"
+      - |
+        out=$("/cache/uq-$UQ_TAG/bin/uqctl" integrations check --no-programs uq/)
+        echo "$out"
+        case "$out" in ok:*) ;; *) echo "uqctl did not say ok"; exit 1 ;; esac
