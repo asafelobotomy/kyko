@@ -1,0 +1,248 @@
+# The release, for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/release.yml. Run it by hand on a tag (it uses secrets); when it passes, the server
+# publishes what it kept as a GitHub release of the tag, with its own token, so no step here
+# holds one. It needs Copies to GitHub turned on for this repository, and BUILD_ROOT=yes.
+# Copies must be "once all builds pass" or "whatever the builds say", so the tag reaches GitHub in time.
+# aur/ and aur-bin/ are kept for you to push to the AUR by hand; they are not release files.
+#
+# To check before relying on it:
+#  - ci: ran ci.yml again before releasing; here the tag's commit was built on its branch by .cirrus/build.yml
+#  - publish: made a GitHub attestation; here the build's signed record goes out with the release instead
+#  - build: writes $GITHUB_ENV, $GITHUB_OUTPUT or $GITHUB_PATH, which don't exist here
+#  - publish: downloaded an artifact into `release`; here the files are where the earlier step left them
+#  - publish: downloaded an artifact into `aur`; here the files are where the earlier step left them
+#  - aur: downloaded an artifact into `aur`; here the files are where the earlier step left them
+#  - kept file `dist/kyko-$VERSION.tar.gz` isn't a path in the workspace; left out
+#  - kept file `dist/kyko-$VERSION.tar.gz.sha256` isn't a path in the workspace; left out
+#  - kept file `dist/$PKGFILE` isn't a path in the workspace; left out
+#  - the release's notes came from release/notes.md; if the build keeps that file, name it under release: notes:
+#  - publish: the commands that made the release with `gh` are gone, since the server publishes what is kept; anything else they did (a tag, a pull request, release notes) is gone with them
+#  - publish: uses the secret AUR_SSH_KEY: set it on the Settings tab. A build a push or tag starts gets no secrets, so start this one by hand: Run build on the tag
+#  - aur: uses the secret AUR_SSH_KEY: set it on the Settings tab. A build a push or tag starts gets no secrets, so start this one by hand: Run build on the tag
+timeout: 60m   # the jobs' own limits add up to more; raise BUILD_MAX_MINUTES on the server to go higher
+git: full
+sources:
+  - repo: uq
+    path: deps/uq
+artifacts:
+  - dist
+  - notes.md
+  - aur
+  - aur-bin
+release:
+  title: "kyko {version}"
+  files:
+    - dist
+    - notes.md
+steps:
+  - name: decide
+    image: archlinux:latest
+    root: true
+    env:
+      GITHUB_STEP_SUMMARY: /dev/null
+    commands:
+      - |
+        # A step below takes the checksum of GitHub's own archive of the tag, so wait for the tag there
+        n=0; until curl -fsL -o /dev/null "https://github.com/asafelobotomy/kyko/archive/refs/tags/$CIRRUS_REF.tar.gz"; do n=$((n+1)); [ "$n" -lt 80 ] || { echo "the tag $CIRRUS_REF did not reach GitHub in 20 minutes: is Copies to GitHub on for this repository?"; exit 1; }; sleep 15; done
+      - pacman -Syu --noconfirm --needed git
+      - git config --global --add safe.directory "/workspace"
+      - |
+        # Decide whether to release
+        # A non-zero exit (a refusal, exit 3, or a broken Cargo.toml) fails the run.
+        if ! out=$(scripts/release-needed.sh); then
+          echo "::error::${out:-scripts/release-needed.sh failed}"
+          exit 1
+        fi
+        echo "$out"
+        read -r action version kind <<<"$out"
+        case "$action" in
+          release)
+            case "$kind" in
+              prerelease|final) ;;
+              *) echo "::error::unexpected output: $out"; exit 1 ;;
+            esac ;;
+          skip) kind= ;;
+          *) echo "::error::unexpected output: $out"; exit 1 ;;
+        esac
+        {
+          echo "action=$action"
+          echo "version=$version"
+          echo "kind=$kind"
+          # The commit this decision is about: `build` builds it and `publish` tags it.
+          echo "sha=$(git rev-parse HEAD)"
+        } >>/workspace/.cirrus-out
+        echo "Decision: $out" >>"$GITHUB_STEP_SUMMARY"
+  - name: build
+    image: archlinux:latest
+    root: true
+    env:
+      VERSION: $(grep -m1 ^version= /workspace/.cirrus-out | cut -d= -f2-)
+      SHA: $(grep -m1 ^sha= /workspace/.cirrus-out | cut -d= -f2-)
+    commands:
+      - |
+        pacman -Syu --noconfirm --needed base-devel git rust less qt6-base qt6-declarative qt6-shadertools qt6-wayland layer-shell-qt hicolor-icon-theme
+      - git config --global --add safe.directory "/workspace"
+      - |
+        # Check the commit and the packaging
+        head=$(git rev-parse HEAD)
+        if [ "$head" != "$SHA" ]; then
+          echo "::error::checked out $head, but decide judged $SHA"
+          exit 1
+        fi
+        pkgver=$(sed -n 's/^pkgver=//p' packaging/kyko/PKGBUILD)
+        want=${VERSION/-rc./rc}
+        if [ "$pkgver" != "$want" ]; then
+          echo "::error::packaging/kyko/PKGBUILD pkgver $pkgver does not match $VERSION (want $want). Run scripts/bump-version.sh."
+          exit 1
+        fi
+        pkgrel=$(sed -n 's/^pkgrel=//p' packaging/kyko/PKGBUILD)
+        # makepkg also builds kyko-debug-*; only this exact main package is published.
+        pkgfile=kyko-$pkgver-$pkgrel-x86_64.pkg.tar.zst
+        export PKGFILE="$pkgfile"
+        echo "pkgfile=$pkgfile" >>/workspace/.cirrus-out
+      - |
+        # Create the source tarball
+        mkdir dist
+        # Same layout as scripts/build-local-pkg.sh: top directory kyko-<version>/.
+        git archive --format=tar.gz --prefix="kyko-$VERSION/" -o "dist/kyko-$VERSION.tar.gz" HEAD
+        (cd dist && sha256sum "kyko-$VERSION.tar.gz" >"kyko-$VERSION.tar.gz.sha256")
+        cat "dist/kyko-$VERSION.tar.gz.sha256"
+      - useradd -m builder && chown -R builder:builder "/workspace"
+      - |
+        # Build the package from the tarball (with check())
+        (
+        sum=$(cut -d' ' -f1 "dist/kyko-$VERSION.tar.gz.sha256")
+        # A copy of the PKGBUILD whose source is the local tarball, with its real checksum.
+        build=$(mktemp -d)
+        cp "dist/kyko-$VERSION.tar.gz" "$build/"
+        sed -e "s|^source=.*|source=(\"kyko-$VERSION.tar.gz\")|"  -e "s|^sha256sums=.*|sha256sums=('$sum')|" packaging/kyko/PKGBUILD >"$build/PKGBUILD"
+        grep -q "^source=(\"kyko-$VERSION.tar.gz\")\$" "$build/PKGBUILD"
+        chown -R builder:builder "$build"
+        su builder -c "set -e; cd '$build'
+          PKGDEST='/workspace/dist' makepkg --noconfirm"
+        ls -l dist
+        test -f "dist/$PKGFILE"
+        )
+      - |
+        # Install the package and check both binaries' versions
+        pacman -U --noconfirm "dist/$PKGFILE"
+        for bin in kyko kykod; do
+          got=$("$bin" --version)
+          echo "$got"
+          if [ "$got" != "$bin $VERSION" ]; then
+            echo "::error::$bin --version printed '$got', expected '$bin $VERSION'"
+            exit 1
+          fi
+        done
+      - |
+        # Write the release notes and the AUR files
+        (
+        sum=$(cut -d' ' -f1 "dist/kyko-$VERSION.tar.gz.sha256")
+        # Fails when the CHANGELOG has no text for this version, before anything is tagged.
+        {
+          scripts/changelog-section.sh "$VERSION"
+          echo
+          echo "### Checksums"
+          echo
+          echo "- \`kyko-$VERSION.tar.gz\` (the AUR source): sha256 \`$sum\`"
+        } >notes.md
+
+        # The AUR copy: the PKGBUILD with the asset's checksum filled in, and a fresh .SRCINFO.
+        mkdir aur
+        sed "s|^sha256sums=.*|sha256sums=('$sum')|" packaging/kyko/PKGBUILD >aur/PKGBUILD
+        chown -R builder:builder aur
+        su builder -c "set -e; cd '/workspace/aur' && makepkg --printsrcinfo >.SRCINFO"
+        )
+  - name: publish
+    secrets:
+      - AUR_SSH_KEY
+    image: ubuntu:24.04
+    root: true
+    env:
+      VERSION: $(grep -m1 ^version= /workspace/.cirrus-out | cut -d= -f2-)
+      KIND: $(grep -m1 ^kind= /workspace/.cirrus-out | cut -d= -f2-)
+      SHA: $(grep -m1 ^sha= /workspace/.cirrus-out | cut -d= -f2-)
+      PKGFILE: $(grep -m1 ^pkgfile= /workspace/.cirrus-out | cut -d= -f2-)
+      GITHUB_STEP_SUMMARY: /dev/null
+    commands:
+      - |
+        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates jq gh
+      - |
+        # Check the tarball against its checksum
+        test -f "release/dist/$PKGFILE"
+        (cd release/dist && sha256sum -c "kyko-$VERSION.tar.gz.sha256")
+      - mkdir -p dist && cp -r "release/dist/kyko-$VERSION.tar.gz" "release/dist/kyko-$VERSION.tar.gz.sha256" "release/dist/$PKGFILE" dist/
+      - |
+        # Write the AUR files to the summary
+        sum=$(cut -d' ' -f1 "release/dist/kyko-$VERSION.tar.gz.sha256")
+        {
+          echo "## AUR update for $VERSION"
+          echo
+          echo "Checksum of the release asset \`kyko-$VERSION.tar.gz\`: \`$sum\`"
+          echo
+          for f in aur/PKGBUILD aur/.SRCINFO; do
+            echo "### $f"
+            echo
+            echo '```'
+            cat "$f"
+            echo '```'
+            echo
+          done
+        } >>"$GITHUB_STEP_SUMMARY"
+      - |
+        # Note whether the AUR key is set
+        (
+        export AUR_SSH_KEY="$AUR_SSH_KEY"
+        if [ -n "$AUR_SSH_KEY" ]; then
+          echo "present=true" >>/workspace/.cirrus-out
+        else
+          echo "present=false" >>/workspace/.cirrus-out
+          echo "No AUR_SSH_KEY secret: the AUR push is skipped. Push the files in the 'aur' artifact by hand (docs/releasing.md)." >>"$GITHUB_STEP_SUMMARY"
+        fi
+        )
+  - name: aur
+    secrets:
+      - AUR_SSH_KEY
+    image: ubuntu:24.04
+    root: true
+    env:
+      VERSION: $(grep -m1 ^version= /workspace/.cirrus-out | cut -d= -f2-)
+    commands:
+      - |
+        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git
+      - |
+        # Push to the AUR
+        (
+        export AUR_SSH_KEY="$AUR_SSH_KEY"
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$AUR_SSH_KEY" >~/.ssh/aur
+        chmod 600 ~/.ssh/aur
+        # Trust only the AUR's published ed25519 host key (fingerprint from the AUR's own docs).
+        ssh-keyscan -t ed25519 aur.archlinux.org >~/.ssh/known_hosts 2>/dev/null
+        fp=$(ssh-keygen -lf ~/.ssh/known_hosts | cut -d' ' -f2)
+        if [ "$fp" != "SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4" ]; then
+          echo "::error::unexpected AUR host key $fp"
+          exit 1
+        fi
+        export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+        git clone ssh://aur@aur.archlinux.org/kyko.git kyko-aur
+        cp aur/PKGBUILD aur/.SRCINFO kyko-aur/
+        cd kyko-aur
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add PKGBUILD .SRCINFO
+        if git diff --cached --quiet; then
+          echo "The AUR already has these files."
+          exit 0
+        fi
+        git commit -m "Update to $VERSION"
+        git push origin HEAD:master
+        )
+  # kyko-bin, the prebuilt AUR package (uQ's shared aur-bin workflow, as a script)
+  - name: bin
+    image: archlinux:base-devel
+    root: true
+    env:
+      GITHUB_REPOSITORY: asafelobotomy/kyko
+    commands:
+      - bash deps/uq/packaging/aur-bin/cirrus-bin.sh kyko "$CIRRUS_REF"
