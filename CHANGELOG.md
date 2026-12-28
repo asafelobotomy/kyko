@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- A malformed message from another program can no longer cut kyko off from D-Bus (zbus 6.9.0, RUSTSEC-2026-0724).
+
 ## [1.10.6] - 2026-12-26
 
 ### Changed
